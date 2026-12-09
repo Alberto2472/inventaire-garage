@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.09-1",
-  "notes": "Version de départ avec mises à jour depuis le site.",
+  "version": "2026.12.09-2",
+  "notes": "Nouvel accueil en tableau de bord, aide en bulles (?), fenêtre Ajouter une voiture, courses plus lisibles, setups filtrables par année et par piste.",
   "files": {
     "server.js": "22e154f8595fe38b41221ec6746b9b0bf40d173d601fdd627ad086f45672b05f",
-    "index.html": "0c953b023bd51f68c6c41f89e71370e082570f28f05a79f1f9d3685734737392",
+    "index.html": "5f145409e50c6afd6069879a5c000b2cc86ac47b89d584f68a77e7fc5f511030",
     "qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
   }
 }

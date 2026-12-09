@@ -38,7 +38,7 @@ a{color:inherit}
 .tabs a{padding:10px 14px;font-weight:600;color:var(--mut);text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap}
 .tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--acc)}
 .tabs .n{font-family:var(--mono);font-size:.75rem;color:var(--mut);margin-left:4px}
-@media (max-width:520px){.tabs a{padding:10px 7px;font-size:.88rem}.tabs .n{display:none}}
+@media (max-width:520px){.tabs a{padding:10px 6px;font-size:.82rem}.tabs .n{display:none}}
 
 main{padding-top:16px}
 h1,h2{font-family:var(--display);text-transform:uppercase;letter-spacing:.03em;margin:0;text-wrap:balance}
@@ -52,8 +52,8 @@ textarea{resize:vertical}
 .btn.sm{min-height:36px;padding:0 12px;font-size:.85rem}
 .btn.danger{color:var(--bad);border-color:var(--bad)}
 .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
-.tools #q,.tools .btn{grid-column:1/-1}
-@media (min-width:700px){.tools{grid-template-columns:2fr 1.2fr 1.2fr auto}.tools #q,.tools .btn{grid-column:auto}}
+.tools #q{grid-column:1/-1}
+@media (min-width:700px){.tools{grid-template-columns:2fr 1.2fr 1.2fr}.tools #q{grid-column:auto}}
 
 .note{background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .empty{color:var(--mut);padding:36px 8px;text-align:center}
@@ -166,6 +166,74 @@ details .f{margin-top:10px}
 .updh{font:700 1rem var(--display);text-transform:uppercase;letter-spacing:.05em;margin:22px 0 0;color:var(--mut);border-top:1px solid var(--line);padding-top:14px}
 .p3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 
+/* En-têtes de page, aide (?), accueil, fenêtre, filtres */
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.phead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.phead h1{display:flex;align-items:center;gap:8px;min-width:0}
+.phead .btn{margin-left:auto}
+.hq{position:relative;flex:none;width:22px;height:22px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--mut);
+  font:700 .78rem/1 var(--body);text-transform:none;letter-spacing:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-left:6px}
+.phead .hq{margin-left:0}
+.hq::after{content:"";position:absolute;inset:-11px}
+.hq:hover,.hq[aria-expanded="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hpop{position:fixed;z-index:40;width:max-content;max-width:min(320px,calc(100vw - 32px));background:var(--ink);color:var(--bg);padding:10px 12px;border-radius:8px;
+  font:400 .88rem/1.4 var(--body);text-transform:none;letter-spacing:0;box-shadow:0 6px 24px rgba(0,0,0,.28)}
+.modal{position:fixed;inset:0;z-index:25;background:rgba(10,12,14,.55);display:flex;align-items:center;justify-content:center;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;width:100%;max-width:440px;max-height:100%;overflow:auto}
+.box .grid{grid-template-columns:1fr;margin:14px 0}
+.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;margin-bottom:14px;align-items:center}
+@media (max-width:560px){.filters{grid-template-columns:1fr 1fr}}
+.subnav{margin-bottom:14px}
+.seg a{display:inline-flex;align-items:center;font:600 .9rem var(--body);background:var(--surface);color:var(--mut);padding:0 16px;min-height:44px;text-decoration:none}
+.seg a[aria-current="page"]{background:var(--ink);color:var(--bg)}
+.yh{font:700 1rem var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:18px 0 8px;display:flex;gap:10px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:4px}
+.yh span{font:500 .8rem var(--body);text-transform:none;letter-spacing:0}
+.yh:first-child{margin-top:0}
+
+.hhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.hhead small{display:block;color:var(--mut);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}
+.hhead h1{font-size:2.3rem}
+.hhead select{width:auto;max-width:100%}
+.qa{display:flex;flex-wrap:wrap;gap:8px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+@media (min-width:640px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{display:block;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--ink);min-width:0;font:inherit;text-align:left;cursor:pointer;width:100%}
+.tile span{display:block;font:600 .75rem var(--body);text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.tile b{display:block;font:700 2rem/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.tile small{display:block;color:var(--mut);font-size:.8rem;margin-top:2px}
+.tile.bad{border-color:var(--bad)} .tile.bad b{color:var(--bad)}
+.tile.ok b{color:var(--ok)}
+.tile:hover{border-color:var(--ink)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:700px){.hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
+.card h2{font-size:1.15rem;margin-bottom:6px}
+.card .empty{padding:14px 4px}
+.hrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.hrow:first-of-type{border-top:0}
+.hrow .ptitle{font-size:1.05rem}
+.hok{color:var(--ok);font-weight:600;margin:6px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.st{background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-width:0}
+.st small{display:block;font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.st b{font:700 1rem var(--mono);overflow-wrap:anywhere}
+details.ecard{margin-top:0}
+details.ecard>summary{list-style:none;cursor:pointer;color:var(--ink);font-weight:400}
+details.ecard>summary::-webkit-details-marker{display:none}
+.rtop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.chev{width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);flex:none;margin:6px 6px 0 0;transition:transform .15s}
+details[open]>summary .chev{transform:rotate(-135deg);margin-top:10px}
+.rbody{border-top:1px solid var(--line);margin-top:12px;padding-top:2px}
+.rbody .facts{margin:10px 0 0}
+.lbar{position:sticky;bottom:0;z-index:4;background:var(--bg);border-top:1px solid var(--line);margin-top:14px;
+  padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.lbar b{font-family:var(--mono)}
+.lq2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.lq2 input{flex:1 1 200px}
+@media (max-width:520px){.lq2 input{flex-basis:100%}}
+.lopts select{flex:1 1 150px}
+
 /* Étiquettes : objets en papier, toujours noir sur blanc, quel que soit le thème. */
 .lbl{box-sizing:border-box;width:var(--lw);height:var(--lh);border:.3mm dashed #888;padding:2mm;display:flex;gap:2.5mm;align-items:center;
   background:#fff;color:#000;font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;overflow:hidden;break-inside:avoid;flex:none}
@@ -182,7 +250,7 @@ details .f{margin-top:10px}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <a class="brand" href="#pieces"><span class="mark" aria-hidden="true"></span>Inventaire</a>
+    <a class="brand" href="#accueil"><span class="mark" aria-hidden="true"></span>Inventaire</a>
     <form class="go" id="goForm">
       <label class="sr" for="goCode">Code d'une pièce</label>
       <input id="goCode" placeholder="CODE" autocomplete="off" autocapitalize="characters" maxlength="12">
@@ -190,6 +258,7 @@ details .f{margin-top:10px}
     </form>
   </div>
   <nav class="tabs" aria-label="Sections">
+    <a href="#accueil" data-tab="home">Accueil</a>
     <a href="#pieces" data-tab="parts">Pièces<span class="n" id="nParts"></span></a>
     <a href="#voitures" data-tab="cars">Voitures<span class="n" id="nCars"></span></a>
     <a href="#courses" data-tab="races">Courses<span class="n" id="nRaces"></span></a>
@@ -201,7 +270,10 @@ details .f{margin-top:10px}
 <main>
   <div class="note" id="status" role="status" hidden></div>
 
+  <section id="v-home" hidden></section>
+
   <section id="v-parts" hidden>
+    <div class="phead"><h1>Pièces</h1><button class="btn pri" id="addPart" type="button">Ajouter une pièce</button></div>
     <div class="note" id="importBanner" hidden>
       <span id="importText"></span>
       <span><button class="btn sm pri" id="importGo" type="button">Importer</button> <button class="btn sm" id="importNo" type="button">Plus tard</button></span>
@@ -216,7 +288,6 @@ details .f{margin-top:10px}
         <option value="low">Stock bas ou rupture</option>
         <option value="out">Rupture seulement</option>
       </select>
-      <button class="btn pri" id="addPart" type="button">Nouvelle pièce</button>
     </div>
     <div id="partList"></div>
   </section>
@@ -224,22 +295,26 @@ details .f{margin-top:10px}
   <section id="v-detail" hidden></section>
 
   <section id="v-cars" hidden>
-    <h1>Voitures</h1>
-    <p class="hint">Ajoute chaque voiture une fois. Ensuite, coche celles sur lesquelles va chaque pièce.</p>
-    <form class="cform" id="carForm">
-      <div class="f"><label for="carName">Nom *</label><input id="carName" placeholder="Civic EG6 #14" autocomplete="off"></div>
-      <div class="f"><label for="carNote">Note</label><input id="carNote" placeholder="Classe, année, moteur…" autocomplete="off"></div>
-      <div style="display:flex;gap:6px"><button class="btn pri" id="carSave" type="submit">Ajouter</button><button class="btn" id="carCancel" type="button" hidden>Annuler</button></div>
-    </form>
+    <div class="phead"><h1>Voitures <button class="hq" type="button" data-help="cars" aria-label="Aide" aria-expanded="false">?</button></h1><button class="btn pri" data-act="addcar" type="button">Ajouter une voiture</button></div>
     <div id="carList"></div>
   </section>
 
   <section id="v-races" hidden>
-    <h1>Courses</h1>
-    <p class="hint">Garde une trace de chaque sortie : circuit, conditions, pressions, résultats, setup utilisé et ce qu'il faut changer la prochaine fois.</p>
+    <div class="phead"><h1>Courses <button class="hq" type="button" data-help="races" aria-label="Aide" aria-expanded="false">?</button></h1><button class="btn pri" data-act="addrace" type="button">Ajouter une course</button></div>
+    <div class="seg subnav" role="group" aria-label="Affichage">
+      <a href="#courses" id="snList">Sorties</a><a href="#pressions" id="snCalc">Pression à froid</a>
+    </div>
+    <div id="racesPane">
+      <div class="filters">
+        <select id="rCar" aria-label="Filtrer par voiture"></select>
+        <select id="rYear" aria-label="Filtrer par année"></select>
+        <select id="rTrack" aria-label="Filtrer par piste"></select>
+        <button class="btn sm" id="rReset" data-act="rreset" type="button" hidden>Réinitialiser</button>
+      </div>
+      <div id="raceList"></div>
+    </div>
     <section class="calc" id="calc" aria-labelledby="calcT">
-      <h2 id="calcT">Pression à froid à régler</h2>
-      <p class="hint">Entre la température et la pression à chaud visée : l'outil calcule la pression à mettre à froid. Plus tu enregistres de sorties avec leurs pressions, plus il devient précis.</p>
+      <h2 id="calcT">Pression à froid à régler <button class="hq" type="button" data-help="calc" aria-label="Aide" aria-expanded="false">?</button></h2>
       <div class="cgrid">
         <div class="f w2"><label for="cCar">Voiture</label><select id="cCar"></select></div>
         <div class="f w2"><label for="cTrack">Circuit (facultatif)</label><input id="cTrack" list="dl-track" autocomplete="off"></div>
@@ -252,8 +327,7 @@ details .f{margin-top:10px}
       <div id="calcPyro"></div>
       <div id="calcOut" aria-live="polite"></div>
       <details>
-        <summary>Au stand : corriger à chaud</summary>
-        <p class="hint">Mesure les pressions dans la minute ou deux après l'arrêt, avec le même manomètre. Purge seulement jusqu'à la cible à chaud, jamais jusqu'au chiffre à froid.</p>
+        <summary>Au stand : corriger à chaud <button class="hq" type="button" data-help="fix" aria-label="Aide" aria-expanded="false">?</button></summary>
         <div class="cgrid">
           <div class="f"><label for="cH-fl">AVG (psi)</label><input id="cH-fl" inputmode="decimal" autocomplete="off"></div>
           <div class="f"><label for="cH-fr">AVD (psi)</label><input id="cH-fr" inputmode="decimal" autocomplete="off"></div>
@@ -290,20 +364,21 @@ details .f{margin-top:10px}
         </div>
       </details>
     </section>
-    <div class="tools2"><select id="rCar" aria-label="Filtrer par voiture"></select><button class="btn pri" data-act="addrace" type="button">Nouvelle course</button></div>
-    <div id="raceList"></div>
   </section>
 
   <section id="v-setups" hidden>
-    <h1>Setups</h1>
-    <p class="hint">Une fiche de réglages par voiture. Duplique-la pour partir d'une base connue, par exemple pour la pluie.</p>
-    <div class="tools2"><select id="sCar" aria-label="Filtrer par voiture"></select><button class="btn pri" data-act="addsetup" type="button">Nouveau setup</button></div>
+    <div class="phead"><h1>Setups <button class="hq" type="button" data-help="setups" aria-label="Aide" aria-expanded="false">?</button></h1><button class="btn pri" data-act="addsetup" type="button">Ajouter un setup</button></div>
+    <div class="filters">
+      <select id="sCar" aria-label="Filtrer par voiture"></select>
+      <select id="sYear" aria-label="Filtrer par année"></select>
+      <select id="sTrack" aria-label="Filtrer par piste"></select>
+      <button class="btn sm" id="sReset" data-act="sreset" type="button" hidden>Réinitialiser</button>
+    </div>
     <div id="setupList"></div>
   </section>
 
   <section id="v-labels" hidden>
-    <h1>Étiquettes</h1>
-    <p class="hint" id="lHint"></p>
+    <div class="phead"><h1>Étiquettes <button class="hq" type="button" data-help="labels" aria-label="Aide" aria-expanded="false">?</button></h1></div>
     <div class="lopts">
       <div class="seg" role="group" aria-label="Type d'étiquette">
         <button type="button" id="mParts" data-act="lmode" data-mode="parts">Une par pièce</button>
@@ -316,29 +391,27 @@ details .f{margin-top:10px}
         <option value="l">Grande 100 × 50 mm</option>
       </select>
     </div>
-    <div class="lopts">
+    <div class="lq2">
+      <input id="lQ" type="search" placeholder="Chercher dans la liste…" aria-label="Chercher dans la liste">
       <button class="btn sm" type="button" data-act="lall">Tout cocher</button>
       <button class="btn sm" type="button" data-act="lnone">Tout décocher</button>
-      <span class="hint" id="lCount"></span>
     </div>
     <div class="llist" id="lList"></div>
     <h2>Aperçu</h2>
     <div class="prev" id="lPrev" style="margin-top:10px"></div>
-    <div class="acts">
-      <button class="btn pri" id="lDl" type="button">Télécharger les étiquettes</button>
-      <button class="btn" id="csvDl" type="button">Exporter l'inventaire (CSV)</button>
+    <div class="lbar">
+      <span id="lCount"></span>
+      <span><button class="btn pri" id="lDl" type="button">Télécharger les étiquettes</button></span>
     </div>
-    <p class="hint">Le fichier téléchargé s'ouvre dans ton navigateur. Imprime-le avec Cmd+P à l'échelle 100 %, puis découpe le long des pointillés.</p>
     <details>
       <summary>Réglages et sauvegarde</summary>
-      <div class="f"><label for="lBase">Adresse encodée dans les codes QR</label><input id="lBase" inputmode="url" autocomplete="off"></div>
-      <p class="hint" id="baseHint"></p>
+      <div class="f"><label for="lBase">Adresse encodée dans les codes QR <button class="hq" type="button" data-help="base" aria-label="Aide" aria-expanded="false">?</button></label><input id="lBase" inputmode="url" autocomplete="off"></div>
       <div class="acts">
+        <button class="btn" id="csvDl" type="button">Exporter l'inventaire (CSV)</button>
         <button class="btn" id="bkDl" type="button">Exporter une sauvegarde (JSON)</button>
-        <label class="btn" for="rFile" style="display:inline-flex;align-items:center">Restaurer une sauvegarde</label>
+        <label class="btn" for="rFile" style="display:inline-flex;align-items:center">Restaurer une sauvegarde</label><button class="hq" type="button" data-help="restore" aria-label="Aide" aria-expanded="false">?</button>
         <input class="sr" type="file" id="rFile" accept=".json,application/json">
       </div>
-      <p class="hint">La restauration remplace les fiches qui ont le même code et garde les autres. Les codes QR déjà imprimés restent valides.</p>
       <div id="updBox" hidden>
         <h3 class="updh">Mises à jour du site</h3>
         <p class="hint" id="updInfo"></p>
@@ -356,6 +429,8 @@ details .f{margin-top:10px}
 </div>
 
 <div class="sheet" id="sheet" hidden></div>
+<div class="modal" id="modal" hidden></div>
+<div class="hpop" id="helpPop" role="tooltip" hidden></div>
 <div class="toast" id="toast" hidden><span id="toastMsg"></span></div>
 <datalist id="dl-sup"></datalist>
 <datalist id="dl-loc"></datalist>
@@ -385,7 +460,9 @@ const unitOf=p=>UNITS[p.unit]||UNITS.ch;
 
 let db=null,dl=null,mode="",cars=[],parts=[],races=[],setups=[],cfg={baseUrl:""};
 let fresh={cars:false,parts:false,races:false,setups:false},slow=false,dbErr=null;
-let view="parts",curCode="",locSlug="";
+let view="home",curCode="",locSlug="",racesSub="list",homeCar="",sheetSig="",newCarId="";
+const openSet=new Set();
+try{homeCar=localStorage.getItem("inv-homecar")||""}catch(e){}
 let editing=null,delPart=null,delCar=null,delRace=null,delSetup=null,editCar=null,importHidden=false;
 let labMode="parts",labSize="m";
 const labSel={parts:new Set(),locs:new Set()};
@@ -489,12 +566,13 @@ function route(){
   locSlug="";
   if((m=/^p-([A-Za-z0-9]+)$/.exec(h))){view="detail";curCode=m[1].toUpperCase()}
   else if((m=/^l-([a-z0-9-]+)$/.exec(h))){view="parts";locSlug=m[1]}
+  else if(h==="pieces")view="parts";
   else if(h==="voitures")view="cars";
-  else if(h==="courses")view="races";
+  else if(h==="courses"||h==="pressions"){view="races";racesSub=h==="pressions"?"calc":"list"}
   else if(h==="setups")view="setups";
   else if(h==="etiquettes")view="labels";
-  else view="parts";
-  delPart=null;delCar=null;delRace=null;delSetup=null;closeForm();renderAll();
+  else view="home";
+  delPart=null;delCar=null;delRace=null;delSetup=null;closeForm();closeModal();closeHelp();renderAll();
   try{window.scrollTo(0,0)}catch(e){}
 }
 window.addEventListener("hashchange",route);
@@ -510,31 +588,66 @@ function renderAll(){
   $("nRaces").textContent=fresh.races?races.length:"";
   $("nSetups").textContent=fresh.setups?setups.length:"";
   document.querySelectorAll(".tabs a").forEach(a=>{
-    const on=(a.dataset.tab==="parts"&&(view==="parts"||view==="detail"))||(a.dataset.tab==="cars"&&view==="cars")||(a.dataset.tab==="races"&&view==="races")||(a.dataset.tab==="setups"&&view==="setups")||(a.dataset.tab==="labels"&&view==="labels");
-    if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
+    const on=a.dataset.tab===(view==="detail"?"parts":view);
+    if(on){a.setAttribute("aria-current","page");const nv=a.parentNode;if(a.offsetLeft<nv.scrollLeft||a.offsetLeft+a.offsetWidth>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=Math.max(0,a.offsetLeft-(nv.clientWidth-a.offsetWidth)/2)}else a.removeAttribute("aria-current");
   });
   $("dl-sup").innerHTML=[...new Set(parts.map(p=>p.supplier.trim()).filter(Boolean))].sort(byFr).map(s=>'<option value="'+esc(s)+'">').join("");
   $("dl-loc").innerHTML=locations().map(l=>'<option value="'+esc(l.name)+'">').join("");
   fillCarSelect($("fCar"),"Toutes les voitures",true);
   fillCarSelect($("lCar"),"Toutes les voitures",false);
-  fillCarSelect($("rCar"),"Toutes les voitures",false);
-  fillCarSelect($("sCar"),"Toutes les voitures",false);
+  fillCarSelect($("rCar"),"Toutes voitures",false);
+  fillCarSelect($("sCar"),"Toutes voitures",false);
   fillCarSelect($("cCar"),"Toutes les voitures",false);
-  $("dl-track").innerHTML=[...new Set(races.map(r=>r.track.trim()).filter(Boolean))].sort(byFr).map(s=>'<option value="'+esc(s)+'">').join("");
+  fillFilters();
+  $("dl-track").innerHTML=[...new Set(races.concat(setups).map(r=>r.track.trim()).filter(Boolean))].sort(byFr).map(s=>'<option value="'+esc(s)+'">').join("");
   const st=$("status");let msg="";
   if(!db&&dbErr)msg=window.claude?"Les données ne sont pas disponibles ici. Ouvre cette page depuis Claude, connecté à ton compte.":"Impossible de joindre le serveur de l'inventaire.";
   else if(dbErr&&dbErr.code)msg=dbErr.code==="not_granted"?"Accès refusé. Recharge la page et entre le mot de passe.":"Connexion perdue ("+dbErr.code+"). Nouvelle tentative en cours.";
   else if(slow&&!fresh.parts)msg="La connexion est lente. Les données affichées peuvent ne pas être à jour.";
   st.hidden=!msg;st.textContent=msg;
-  $("v-parts").hidden=view!=="parts";$("v-detail").hidden=view!=="detail";
+  $("v-home").hidden=view!=="home";$("v-parts").hidden=view!=="parts";$("v-detail").hidden=view!=="detail";
   $("v-cars").hidden=view!=="cars";$("v-labels").hidden=view!=="labels";
   $("v-races").hidden=view!=="races";$("v-setups").hidden=view!=="setups";
-  if(view==="parts")renderParts();
+  if(view==="home")renderHome();
+  else if(view==="parts")renderParts();
   else if(view==="detail")renderDetail();
   else if(view==="cars")renderCars();
-  else if(view==="races"){renderRaces();updateCalc()}
+  else if(view==="races"){
+    $("racesPane").hidden=racesSub!=="list";$("calc").hidden=racesSub!=="calc";
+    if(racesSub==="list")$("snList").setAttribute("aria-current","page");else $("snList").removeAttribute("aria-current");
+    if(racesSub==="calc")$("snCalc").setAttribute("aria-current","page");else $("snCalc").removeAttribute("aria-current");
+    if(racesSub==="list")renderRaces();else updateCalc();
+  }
   else if(view==="setups")renderSetups();
   else renderLabels();
+  refreshSheetCars();
+}
+function fillSel(sel,allLabel,pairs){
+  const cur=sel.value;
+  const h='<option value="">'+allLabel+"</option>"+pairs.map(p=>'<option value="'+esc(p[0])+'">'+esc(p[1])+"</option>").join("");
+  if(sel.dataset.h!==h){sel.innerHTML=h;sel.dataset.h=h;sel.value=[...sel.options].some(o=>o.value===cur)?cur:""}
+}
+const yearPairs=ys=>[...new Set(ys.filter(Boolean))].sort((a,b)=>b-a).map(y=>[String(y),String(y)]);
+function trackPairs(ts){const names=[...new Set(ts.map(x=>x.trim()).filter(Boolean))].sort(byFr),p=names.map(n=>[n,n]);if(ts.some(x=>!x.trim()))p.push(["__none","Sans piste"]);return p}
+const raceYear=r=>{const y=+String(r.date).slice(0,4);return y>1900?y:null};
+const setupYear=s=>{if(s.year)return s.year;const y=+String(s.raw&&s.raw.createdAt||"").slice(0,4);return y>1900?y:null};
+const trackIs=(v,ft)=>ft==="__none"?!v.trim():v.trim()===ft;
+function fillFilters(){
+  fillSel($("rYear"),"Toutes années",yearPairs(races.map(raceYear)));
+  fillSel($("rTrack"),"Toutes pistes",trackPairs(races.map(r=>r.track)));
+  fillSel($("sYear"),"Toutes années",yearPairs(setups.map(setupYear)));
+  fillSel($("sTrack"),"Toutes pistes",trackPairs(setups.map(s=>s.track)));
+}
+function carsSig(){return cars.map(c=>c.id+":"+c.name).join("|")}
+/* Si on ajoute une voiture pendant qu'un formulaire est ouvert, la liste du formulaire se met à jour sans rien perdre. */
+function refreshSheetCars(){
+  if($("sheet").hidden)return;
+  const sig=carsSig(),added=newCarId&&carById[newCarId]?newCarId:"";
+  if(sig===sheetSig&&!added)return;
+  sheetSig=sig;if(added)newCarId="";
+  const box=$("carPickBox");
+  if(box){const ch=new Set([...box.querySelectorAll("[data-car]:checked")].map(i=>i.dataset.car));if(added)ch.add(added);box.innerHTML="<legend>Voitures compatibles</legend>"+carPickInner(ch)}
+  ["r-car","s-car"].forEach(id=>{const el=$(id);if(el)el.innerHTML=carOpts(el.value||added)});
 }
 function fillCarSelect(sel,allLabel,withNone){
   const cur=sel.value;
@@ -577,7 +690,7 @@ function renderParts(){
   const el=$("partList");
   if(!fresh.parts&&!dbErr)el.innerHTML='<div class="empty">Chargement…</div>';
   else if(!parts.length)el.innerHTML='<div class="empty">Aucune pièce pour l\'instant.<br>'+(cars.length?"":"Commence par ajouter tes voitures, puis crée ta première pièce.")+
-    '<br><a class="btn pri" href="#voitures" style="display:inline-flex;align-items:center;text-decoration:none" '+(cars.length?"hidden":"")+'>Ajouter une voiture</a></div>';
+    '<br><button class="btn pri" data-act="addcar" type="button"'+(cars.length?" hidden":"")+'>Ajouter une voiture</button></div>';
   else if(!list.length)el.innerHTML='<div class="empty">Aucune pièce ne correspond.</div>';
   else el.innerHTML=list.slice().sort((a,b)=>byFr(a.title,b.title)).map(partCard).join("");
 }
@@ -598,21 +711,33 @@ function renderDetail(){
     '<button class="btn" data-act="label" data-code="'+p.code+'" type="button">Étiquette</button>'+
     '<button class="btn danger" data-act="delpart" data-code="'+p.code+'" type="button">'+(delPart===p.code?"Confirmer la suppression":"Supprimer")+"</button></div></article>";
 }
+const pl=(n,w)=>n+" "+w+(n>1?"s":"");
 function renderCars(){
   const el=$("carList");
   if(!fresh.cars&&!dbErr){el.innerHTML='<div class="empty">Chargement…</div>';return}
-  if(!cars.length){el.innerHTML='<div class="empty">Aucune voiture. Ajoute la première ci-dessus.</div>';return}
-  el.innerHTML=cars.map(c=>{const n=parts.filter(p=>p.carIds.includes(c.id)).length;
-    return '<div class="car"><div style="min-width:0"><b><i style="background:'+hue(c.id)+'"></i>'+esc(c.name)+"</b><small>"+(c.note?esc(c.note)+" · ":"")+n+" pièce"+(n>1?"s":"")+"</small></div>"+
+  if(!cars.length){el.innerHTML='<div class="empty">Aucune voiture pour l\'instant.<br><button class="btn pri" data-act="addcar" type="button">Ajouter une voiture</button></div>';return}
+  el.innerHTML=cars.map(c=>{
+    const n=parts.filter(p=>p.carIds.includes(c.id)).length,nr=races.filter(r=>r.carId===c.id).length,ns=setups.filter(s=>s.carId===c.id).length;
+    return '<div class="car"><div style="min-width:0"><b><i style="background:'+hue(c.id)+'"></i>'+esc(c.name)+"</b><small>"+(c.note?esc(c.note)+" · ":"")+pl(n,"pièce")+" · "+pl(nr,"course")+" · "+pl(ns,"setup")+"</small></div>"+
     '<div style="display:flex;gap:6px"><button class="btn sm" data-act="editcar" data-id="'+c.id+'" type="button">Modifier</button>'+
     '<button class="btn sm danger" data-act="delcar" data-id="'+c.id+'" type="button">'+(delCar===c.id?"Confirmer":"Supprimer")+"</button></div></div>"}).join("");
 }
+function openCarModal(id){
+  const c=id?carById[id]:null;editCar=c?c.id:null;
+  $("modal").innerHTML='<form class="box" id="carForm" novalidate aria-labelledby="mT"><h2 id="mT">'+(c?"Modifier la voiture":"Ajouter une voiture")+'</h2><div class="grid">'+
+    '<div class="f"><label for="carName">Nom *</label><input id="carName" placeholder="Civic EG6 #14" value="'+(c?esc(c.name):"")+'" autocomplete="off"></div>'+
+    '<div class="f"><label for="carNote">Note</label><input id="carNote" placeholder="Classe, année, moteur…" value="'+(c?esc(c.note||""):"")+'" autocomplete="off"></div></div>'+
+    '<div class="acts"><button class="btn pri" type="submit">Enregistrer</button><button class="btn" id="mCancel" type="button">Annuler</button></div></form>';
+  $("modal").hidden=false;$("carName").focus();
+}
+function closeModal(){$("modal").hidden=true;$("modal").innerHTML="";editCar=null}
 function labelItems(){
+  const q=norm($("lQ").value);
   if(labMode==="parts"){
     const fc=$("lCar").value;
-    return parts.filter(p=>!fc||p.carIds.includes(fc)).sort((a,b)=>byFr(a.title,b.title)).map(p=>({key:p.code,name:p.title,sub:p.code}));
+    return parts.filter(p=>(!fc||p.carIds.includes(fc))&&(!q||hay(p).includes(q))).sort((a,b)=>byFr(a.title,b.title)).map(p=>({key:p.code,name:p.title,sub:p.code}));
   }
-  return locations().map(l=>({key:l.slug,name:l.name,sub:l.count+" pièce"+(l.count>1?"s":"")}));
+  return locations().filter(l=>!q||norm(l.name).includes(q)).map(l=>({key:l.slug,name:l.name,sub:l.count+" pièce"+(l.count>1?"s":"")}));
 }
 function labelHtml(key){
   if(labMode==="parts"){
@@ -627,42 +752,38 @@ function selectedKeys(){const ex=labMode==="parts"?partByCode:Object.fromEntries
 function renderLabels(){
   $("mParts").setAttribute("aria-pressed",labMode==="parts");$("mLocs").setAttribute("aria-pressed",labMode==="locs");
   $("lCar").hidden=labMode!=="parts";
-  $("lHint").textContent=mode==="server"?"Chaque code QR ouvre la fiche de la pièce (ou la liste d'un emplacement) quand tu le scannes avec l'appareil photo de ton téléphone.":"Chaque code QR ouvre la fiche de la pièce (ou la liste d'un emplacement) quand tu le scannes avec ton téléphone connecté à Claude.";
-  $("baseHint").textContent=mode==="server"?"Par défaut, c'est l'adresse de ce serveur. Change-la seulement si tu l'ouvres sous un autre nom. Les étiquettes déjà imprimées gardent l'ancienne.":"Si tu prévois d'héberger l'application sur ton serveur, mets ici son adresse finale (https://…) avant d'imprimer. Les codes fonctionneront après le transfert. Les étiquettes déjà imprimées gardent l'ancienne adresse.";
   if(document.activeElement!==$("lBase"))$("lBase").value=baseUrl();
   const items=labelItems(),sel=labSel[labMode];
   $("lList").innerHTML=items.length?items.map(i=>'<label class="lrow"><input type="checkbox" data-act="lsel" data-key="'+esc(i.key)+'"'+(sel.has(i.key)?" checked":"")+"><span>"+esc(i.name)+'</span><span class="code hint" style="flex:none">'+esc(i.sub)+"</span></label>").join(""):
     '<div class="empty">'+(fresh.parts?(labMode==="parts"?"Aucune pièce à étiqueter.":"Aucun emplacement. Indique un emplacement sur tes pièces."):"Chargement…")+"</div>";
   const keys=selectedKeys();
-  $("lCount").textContent=keys.length+" étiquette"+(keys.length>1?"s":"")+" sélectionnée"+(keys.length>1?"s":"");
+  $("lCount").innerHTML="<b>"+keys.length+"</b> étiquette"+(keys.length>1?"s":"")+" sélectionnée"+(keys.length>1?"s":"");
   $("lPrev").innerHTML=keys.length?'<div class="labgrid sz-'+labSize+'">'+keys.map(labelHtml).join("")+"</div>":'<span class="hint">Coche des éléments pour voir les étiquettes.</span>';
   $("lDl").disabled=!keys.length||!canDl();$("csvDl").disabled=!parts.length||!canDl();$("bkDl").disabled=!db||!canDl();
   $("lDl").title=canDl()?"":"Le téléchargement n'est pas disponible dans cette vue.";
 }
 
 /* ---------- formulaire de pièce ---------- */
+const carPickInner=chosen=>cars.length?'<div class="pick">'+cars.map(c=>'<label><input type="checkbox" data-car="'+esc(c.id)+'"'+(chosen.has(c.id)?" checked":"")+"> "+esc(c.name)+"</label>").join("")+"</div>":'<button class="btn sm" data-act="addcar" type="button">Ajouter une voiture</button>';
 function openForm(code){
   const p=code?partByCode[code]:null;editing=p?p.code:null;
   const chosen=new Set(p?p.carIds:[]);
-  const carPick=cars.length?'<div class="pick">'+cars.map(c=>'<label><input type="checkbox" data-car="'+esc(c.id)+'"'+(chosen.has(c.id)?" checked":"")+"> "+esc(c.name)+"</label>").join("")+"</div>":
-    '<p class="hint" style="margin:0">Aucune voiture pour l\'instant. <a href="#voitures">Ajoute-en dans l\'onglet Voitures</a>.</p>';
   const v=k=>p?esc(p[k]):"";
   const unitOpts=Object.keys(UNITS).map(k=>'<option value="'+k+'"'+((p?p.unit:"ch")===k?" selected":"")+">"+UNITS[k].name+"</option>").join("");
-  $("sheet").innerHTML='<div class="sheetin"><h2>'+(p?"Modifier la pièce":"Nouvelle pièce")+"</h2><div class=\"grid\">"+
+  $("sheet").innerHTML='<div class="sheetin"><h2>'+(p?"Modifier la pièce":"Ajouter une pièce")+"</h2><div class=\"grid\">"+
     '<div class="f full"><label for="f-title">Titre *</label><input id="f-title" value="'+v("title")+'" autocomplete="off"></div>'+
     '<div class="f"><label for="f-ref">Référence</label><input id="f-ref" value="'+v("ref")+'" autocomplete="off"></div>'+
     '<div class="f"><label for="f-supplier">Fournisseur</label><input id="f-supplier" list="dl-sup" value="'+v("supplier")+'" autocomplete="off"></div>'+
     '<div class="f full"><label for="f-desc">Description</label><textarea id="f-desc" rows="4">'+v("description")+"</textarea></div>"+
-    '<fieldset class="f full"><legend>Voitures compatibles</legend>'+carPick+"</fieldset>"+
+    '<fieldset class="f full" id="carPickBox"><legend>Voitures compatibles</legend>'+carPickInner(chosen)+"</fieldset>"+
     '<div class="f full"><label for="f-loc">Emplacement</label><input id="f-loc" list="dl-loc" value="'+v("location")+'" placeholder="Bac 3, remorque…" autocomplete="off"></div>'+
     '<div class="f"><label for="f-qty">Quantité en stock</label><input id="f-qty" type="number" min="0" step="any" inputmode="decimal" value="'+(p?p.qty:1)+'"></div>'+
     '<div class="f"><label for="f-unit">Unité de stock</label><select id="f-unit">'+unitOpts+"</select></div>"+
-    '<div class="f"><label for="f-min">Seuil minimum</label><input id="f-min" type="number" min="0" step="any" inputmode="decimal" value="'+(p?p.min:0)+'"></div>'+
-    '<p class="hint" style="align-self:end;margin:0">Une alerte apparaît quand la quantité descend à ce niveau ou en dessous. Laisse 0 pour ne pas être alerté.</p></div>'+
+    '<div class="f"><label for="f-min">Seuil minimum <button class="hq" type="button" data-help="min" aria-label="Aide" aria-expanded="false">?</button></label><input id="f-min" type="number" min="0" step="any" inputmode="decimal" value="'+(p?p.min:0)+'"></div></div>'+
     '<div class="acts"><button class="btn pri" id="fSave" type="button">Enregistrer</button><button class="btn" id="fCancel" type="button">Annuler</button></div></div>';
-  $("sheet").hidden=false;$("f-title").focus();
+  $("sheet").hidden=false;sheetSig=carsSig();newCarId="";$("f-title").focus();
 }
-function closeForm(){$("sheet").hidden=true;$("sheet").innerHTML="";editing=null}
+function closeForm(){$("sheet").hidden=true;$("sheet").innerHTML="";editing=null;newCarId=""}
 async function saveForm(){
   const title=$("f-title").value.trim();
   if(!title){$("f-title").focus();toast("Le titre est obligatoire.");return}
@@ -699,18 +820,16 @@ async function removePart(code){
   if(delPart!==code){delPart=code;renderAll();return}
   try{await db.doc("parts/"+code).delete();delPart=null;location.hash="pieces";toast("Pièce supprimée.")}catch(e){toast("Suppression impossible.")}
 }
-async function saveCar(ev){
-  ev.preventDefault();
-  const name=$("carName").value.trim();if(!name){$("carName").focus();return}
+async function saveCar(){
+  const name=$("carName").value.trim();if(!name){$("carName").focus();toast("Le nom est obligatoire.");return}
   if(!db){toast("Enregistrement impossible ici.");return}
-  const note=$("carNote").value.trim();
+  const note=$("carNote").value.trim(),isEdit=!!editCar;
   try{
-    if(editCar)await db.doc("cars/"+editCar).update({name,note});
-    else await db.collection("cars").add({name,note,createdAt:nowIso()});
-    resetCarForm();
+    if(isEdit)await db.doc("cars/"+editCar).update({name,note});
+    else{const r=await db.collection("cars").add({name,note,createdAt:nowIso()});newCarId=r&&r.id?String(r.id):"";refreshSheetCars()}
+    closeModal();toast(isEdit?"Voiture modifiée.":"Voiture ajoutée.");
   }catch(e){toast("Enregistrement impossible.")}
 }
-function resetCarForm(){editCar=null;$("carName").value="";$("carNote").value="";$("carSave").textContent="Ajouter";$("carCancel").hidden=true}
 async function removeCar(id){
   if(delCar!==id){delCar=id;renderAll();return}
   try{
@@ -861,7 +980,7 @@ function bestSug(list,trackLow){
   return best;
 }
 function updateCalc(){
-  if(view!=="races")return;
+  if(view!=="races"||racesSub!=="calc")return;
   if(fresh.cars&&!calcInit){
     calcInit=true;
     if(calcCarWanted&&carById[calcCarWanted])$("cCar").value=calcCarWanted;
@@ -912,47 +1031,74 @@ function updateCalc(){
   out.innerHTML='<div class="tires">'+tiles+"</div>"+axl+
     (low?'<p class="warnp">Une pression à froid sous 26 psi est risquée pour des pneus de course (déformation de l\'épaulement). Vérifie ta cible à chaud.</p>':"")+
     (!S.length?'<p class="hint">Aucune séance avec pressions à froid et à chaud pour l\'instant : le résultat vient des valeurs typiques rapportées en piste. Enregistre une course avec l\'air, les pressions à froid et à chaud pour personnaliser le calcul.</p>':"")+
-    '<div class="acts"><button class="btn sm" data-act="calcrace" type="button">Créer une course avec ces pressions</button></div>';
+    '<div class="acts"><button class="btn sm" data-act="calcrace" type="button">Ajouter une course avec ces pressions</button></div>';
   const rd=CORNERS.map(([k,l])=>({l,v:fnum($("cH-"+k).value),t:axleOf(k)==="f"?tf:tr})).filter(x=>x.v!=null&&x.t!=null);
   fix.innerHTML=rd.length?'<dl class="facts">'+rd.map(x=>{const d=x.v-x.t;return "<dt>"+x.l+"</dt><dd>"+fp(x.v)+" → "+(Math.abs(d)<.3?"dans la cible":(d>0?"purger "+fp(d)+" psi":"ajouter "+fp(-d)+" psi"))+" (cible "+fp(x.t)+")</dd>"}).join("")+"</dl>":"";
 }
 
+const avgOf=(o,ks)=>{const v=ks.map(k=>o[k]).filter(x=>x!=null);return v.length?avg(v):null};
+const fn1=x=>Number.isInteger(x)?fp(x,0):fp(x,1);
+function fmtShort(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");if(!m)return "Sans date";return new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString("fr-CA",{day:"numeric",month:"short",year:"numeric"})}
+function raceStats(r){
+  const st=[];
+  if(r.best)st.push(["Meilleur tour",esc(r.best)]);
+  if(r.pos)st.push(["Position",esc(r.pos)]);
+  const hf=avgOf(r.hotp,AXLES.f),hr=avgOf(r.hotp,AXLES.r);
+  if(hf!=null||hr!=null)st.push(["Chaud AV / AR (psi)",(hf!=null?fp(hf):"–")+" / "+(hr!=null?fp(hr):"–")]);
+  if(r.airT!=null||r.trackT!=null)st.push(["Air / piste (°C)",(r.airT!=null?fn1(r.airT):"–")+" / "+(r.trackT!=null?fn1(r.trackT):"–")]);
+  return st.length?'<div class="stats">'+st.map(x=>'<div class="st"><small>'+x[0]+"</small><b>"+x[1]+"</b></div>").join("")+"</div>":"";
+}
+function raceCard(r){
+  const s=setupById[r.setupId],k="r:"+r.id;
+  const f4=o=>CORNERS.filter(([c])=>o[c]!=null).map(([c,l])=>l+" "+fp(o[c])).join(" · ");
+  const temps=[r.airT!=null?"air "+fp(r.airT)+" °C":"",r.trackT!=null?"piste "+fp(r.trackT)+" °C":""].filter(Boolean).join(" · ");
+  const rise=["f","r"].map(a=>{const d=AXLES[a].filter(c=>r.cold[c]!=null&&r.hotp[c]!=null).map(c=>r.hotp[c]-r.cold[c]);return d.length?(a==="f"?"AV":"AR")+" "+(avg(d)>=0?"+":"")+fp(avg(d)):""}).filter(Boolean).join(" · ");
+  const pyTxt=CORNERS.filter(([c])=>pyroTire(r.pyro[c])).map(([c,l])=>l+" "+[r.pyro[c].i,r.pyro[c].m,r.pyro[c].o].map(x=>fp(x,0)).join("/")).join(" · ");
+  const pyV=["f","r"].map(a=>{const y=pyroAxle(r.pyro,a);return y?(a==="f"?"AV":"AR")+" "+(y.k==="ok"?"bien réparti":y.k==="high"?"centre trop chaud (+"+fp(y.d,0)+" °C)":"bords trop chauds ("+fp(y.d,0)+" °C)"):""}).filter(Boolean).join(" · ");
+  const facts=row("Conditions",r.cond)+row("Températures",temps)+row("À froid (psi)",f4(r.cold))+row("À chaud (psi)",f4(r.hotp)||r.hot)+row("Montée (psi)",rise)+row("Pyro (°C)",pyTxt)+row("Bilan pyro",pyV)+row("Tours",r.laps);
+  const feeds=samples([r]).length>0;
+  return '<details class="ecard" data-k="'+esc(k)+'"'+(openSet.has(k)?" open":"")+'><summary><div class="rtop"><div style="min-width:0"><div class="etitle">'+esc(r.name||r.track||"Sans titre")+'</div>'+
+    '<div class="meta"><span>'+esc(fmtShort(r.date))+"</span>"+(r.track?"<span>"+esc(r.track)+"</span>":"")+"<span>"+KINDS[r.kind]+"</span></div></div><span class=\"chev\" aria-hidden=\"true\"></span></div>"+
+    raceStats(r)+(carById[r.carId]||s?'<div class="chips">'+carChip(r.carId)+(s?'<span class="chip">Setup : '+esc(s.name)+"</span>":"")+"</div>":"")+"</summary>"+
+    '<div class="rbody">'+(facts?'<dl class="facts">'+facts+"</dl>":"")+(feeds?'<div class="chips"><span class="chip">Alimente le calcul des pressions</span></div>':"")+(r.notes?'<div class="etxt">'+esc(r.notes)+"</div>":"")+
+    '<div class="acts">'+btn("editrace",r.id,"Modifier")+btn("delrace",r.id,delRace===r.id?"Confirmer la suppression":"Supprimer","danger")+"</div></div></details>";
+}
+function groupByYear(list,yearOf,unit,card){
+  let html="",cur=null;
+  list.forEach(x=>{
+    const y=yearOf(x)||0;
+    if(y!==cur){cur=y;const n=list.filter(z=>(yearOf(z)||0)===y).length;html+='<h3 class="yh">'+(y||"Sans date")+"<span>"+pl(n,unit)+"</span></h3>"}
+    html+=card(x);
+  });
+  return html;
+}
 function renderRaces(){
-  const el=$("raceList"),fc=$("rCar").value;
+  const el=$("raceList"),fc=$("rCar").value,fy=$("rYear").value,ft=$("rTrack").value;
+  $("rReset").hidden=!(fc||fy||ft);
   if(!fresh.races&&!dbErr){el.innerHTML='<div class="empty">Chargement…</div>';return}
-  if(!races.length){el.innerHTML='<div class="empty">Aucune course pour l\'instant.<br>Ajoute ta première sortie pour garder ses résultats et son setup.</div>';return}
-  const list=races.filter(r=>!fc||r.carId===fc).sort((a,b)=>b.date.localeCompare(a.date)||byFr(a.name,b.name));
-  if(!list.length){el.innerHTML='<div class="empty">Aucune course pour cette voiture.</div>';return}
-  el.innerHTML=list.map(r=>{
-    const s=setupById[r.setupId];
-    const f4=o=>CORNERS.filter(([k])=>o[k]!=null).map(([k,l])=>l+" "+fp(o[k])).join(" · ");
-    const temps=[r.airT!=null?"air "+fp(r.airT)+" °C":"",r.trackT!=null?"piste "+fp(r.trackT)+" °C":""].filter(Boolean).join(" · ");
-    const rise=["f","r"].map(a=>{const d=AXLES[a].filter(k=>r.cold[k]!=null&&r.hotp[k]!=null).map(k=>r.hotp[k]-r.cold[k]);return d.length?(a==="f"?"AV":"AR")+" "+(avg(d)>=0?"+":"")+fp(avg(d)):""}).filter(Boolean).join(" · ");
-    const pyTxt=CORNERS.filter(([k])=>pyroTire(r.pyro[k])).map(([k,l])=>l+" "+[r.pyro[k].i,r.pyro[k].m,r.pyro[k].o].map(x=>fp(x,0)).join("/")).join(" · ");
-    const pyV=["f","r"].map(a=>{const y=pyroAxle(r.pyro,a);return y?(a==="f"?"AV":"AR")+" "+(y.k==="ok"?"bien réparti":y.k==="high"?"centre trop chaud (+"+fp(y.d,0)+" °C)":"bords trop chauds ("+fp(y.d,0)+" °C)"):""}).filter(Boolean).join(" · ");
-    const facts=row("Conditions",r.cond)+row("Températures",temps)+row("À froid (psi)",f4(r.cold))+row("À chaud (psi)",f4(r.hotp)||r.hot)+row("Montée (psi)",rise)+row("Pyro (°C)",pyTxt)+row("Bilan pyro",pyV)+row("Position",r.pos)+row("Meilleur tour",r.best)+row("Tours",r.laps);
-    const feeds=samples([r]).length>0;
-    return '<article class="ecard"><div class="etitle">'+esc(r.name||r.track||"Sans titre")+'</div><div class="meta"><span>'+esc(fmtDate(r.date))+"</span><span>"+KINDS[r.kind]+"</span>"+(r.name&&r.track?"<span>"+esc(r.track)+"</span>":"")+"</div>"+
-      '<div class="chips">'+carChip(r.carId)+(s?'<span class="chip">Setup : '+esc(s.name)+"</span>":"")+(feeds?'<span class="chip">Alimente le calcul des pressions</span>':"")+"</div>"+
-      (facts?'<dl class="facts">'+facts+"</dl>":"")+(r.notes?'<div class="etxt">'+esc(r.notes)+"</div>":"")+
-      '<div class="acts">'+btn("editrace",r.id,"Modifier")+btn("delrace",r.id,delRace===r.id?"Confirmer la suppression":"Supprimer","danger")+"</div></article>";
-  }).join("");
+  if(!races.length){el.innerHTML='<div class="empty">Aucune course pour l\'instant.<br><button class="btn pri" data-act="addrace" type="button">Ajouter une course</button></div>';return}
+  const list=races.filter(r=>(!fc||r.carId===fc)&&(!fy||String(raceYear(r))===fy)&&(!ft||trackIs(r.track,ft))).sort((a,b)=>b.date.localeCompare(a.date)||byFr(a.name,b.name));
+  if(!list.length){el.innerHTML='<div class="empty">Aucune course ne correspond aux filtres.</div>';return}
+  el.innerHTML=groupByYear(list,raceYear,"course",raceCard);
+}
+function setupCard(s){
+  const k="s:"+s.id,y=setupYear(s),used=races.filter(r=>r.setupId===s.id).length;
+  const pr=[["AVG","pfl"],["AVD","pfr"],["ARG","prl"],["ARD","prr"]].filter(x=>s.v[x[1]]).map(x=>x[0]+" "+esc(s.v[x[1]])).join(" · ");
+  const groups=SETUP_GROUPS.map(g=>{const rows=g[1].map(f=>row(f[1],s.v[f[0]])).join("");return rows?'<div class="sgrp"><h3>'+g[0]+'</h3><dl class="facts">'+rows+"</dl></div>":""}).join("");
+  return '<details class="ecard" data-k="'+esc(k)+'"'+(openSet.has(k)?" open":"")+'><summary><div class="rtop"><div style="min-width:0"><div class="etitle">'+esc(s.name||"Sans nom")+'</div>'+
+    '<div class="meta">'+(y?"<span>"+y+"</span>":"")+(s.track?"<span>"+esc(s.track)+"</span>":"")+"<span>Utilisé dans "+pl(used,"course")+"</span>"+(pr?"<span>Froid "+pr+" psi</span>":"")+"</div></div><span class=\"chev\" aria-hidden=\"true\"></span></div>"+
+    (carById[s.carId]?'<div class="chips">'+carChip(s.carId)+"</div>":"")+"</summary>"+
+    '<div class="rbody">'+(groups||'<p class="hint">Aucun réglage rempli.</p>')+(s.notes?'<div class="etxt">'+esc(s.notes)+"</div>":"")+
+    '<div class="acts">'+btn("editsetup",s.id,"Modifier")+btn("dupsetup",s.id,"Dupliquer")+btn("delsetup",s.id,delSetup===s.id?"Confirmer la suppression":"Supprimer","danger")+"</div></div></details>";
 }
 function renderSetups(){
-  const el=$("setupList"),fc=$("sCar").value;
+  const el=$("setupList"),fc=$("sCar").value,fy=$("sYear").value,ft=$("sTrack").value;
+  $("sReset").hidden=!(fc||fy||ft);
   if(!fresh.setups&&!dbErr){el.innerHTML='<div class="empty">Chargement…</div>';return}
-  if(!setups.length){el.innerHTML='<div class="empty">Aucun setup pour l\'instant.<br>Crée la fiche de réglages de ta voiture pour garder une référence.</div>';return}
-  const list=setups.filter(s=>!fc||s.carId===fc).sort((a,b)=>byFr(a.name,b.name));
-  if(!list.length){el.innerHTML='<div class="empty">Aucun setup pour cette voiture.</div>';return}
-  el.innerHTML=list.map(s=>{
-    const used=races.filter(r=>r.setupId===s.id).length;
-    const pr=[["AVG","pfl"],["AVD","pfr"],["ARG","prl"],["ARD","prr"]].filter(x=>s.v[x[1]]).map(x=>x[0]+" "+esc(s.v[x[1]])).join(" · ");
-    const groups=SETUP_GROUPS.map(g=>{const rows=g[1].map(f=>row(f[1],s.v[f[0]])).join("");return rows?'<div class="sgrp"><h3>'+g[0]+'</h3><dl class="facts">'+rows+"</dl></div>":""}).join("");
-    return '<article class="ecard"><div class="etitle">'+esc(s.name||"Sans nom")+'</div><div class="meta"><span>Utilisé dans '+used+" course"+(used>1?"s":"")+"</span>"+(pr?"<span>Pressions à froid "+pr+" psi</span>":"")+"</div>"+
-      '<div class="chips">'+carChip(s.carId)+"</div>"+
-      (groups?"<details><summary>Voir tous les réglages</summary>"+groups+"</details>":"")+(s.notes?'<div class="etxt">'+esc(s.notes)+"</div>":"")+
-      '<div class="acts">'+btn("editsetup",s.id,"Modifier")+btn("dupsetup",s.id,"Dupliquer")+btn("delsetup",s.id,delSetup===s.id?"Confirmer la suppression":"Supprimer","danger")+"</div></article>";
-  }).join("");
+  if(!setups.length){el.innerHTML='<div class="empty">Aucun setup pour l\'instant.<br><button class="btn pri" data-act="addsetup" type="button">Ajouter un setup</button></div>';return}
+  const list=setups.filter(s=>(!fc||s.carId===fc)&&(!fy||String(setupYear(s))===fy)&&(!ft||trackIs(s.track,ft))).sort((a,b)=>(setupYear(b)||0)-(setupYear(a)||0)||byFr(a.track,b.track)||byFr(a.name,b.name));
+  if(!list.length){el.innerHTML='<div class="empty">Aucun setup ne correspond aux filtres.</div>';return}
+  el.innerHTML=groupByYear(list,setupYear,"setup",setupCard);
 }
 const carOpts=sel=>'<option value="">Aucune</option>'+cars.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===sel?" selected":"")+">"+esc(c.name)+"</option>").join("");
 function openRaceForm(id,pre){
@@ -965,13 +1111,13 @@ function openRaceForm(id,pre){
   const rp=r&&r.raw.pyro&&typeof r.raw.pyro==="object"?r.raw.pyro:{},pu=r&&r.raw.pyroU==="F"?"F":"C";
   const pyv=(k,s)=>rp[k]&&rp[k][s]!=null?rp[k][s]:"";
   const hasPy=CORNERS.some(([k])=>["i","m","o"].some(s=>pyv(k,s)!==""));
-  const pyBlock='<details class="f full" open><summary>Pyromètre (3 points par pneu)</summary>'+
+  const pyBlock='<details class="f full" open><summary>Pyromètre (3 points par pneu) <button class="hq" type="button" data-help="pyro" aria-label="Aide" aria-expanded="false">?</button></summary>'+
     '<div class="f" style="margin-top:10px"><label for="r-pu">Unité de l\'appareil</label><select id="r-pu"><option value="C"'+(pu==="C"?" selected":"")+'>°C</option><option value="F"'+(pu==="F"?" selected":"")+'>°F</option></select></div>'+
     CORNERS.map(([k,l])=>'<fieldset class="f" style="margin-top:10px"><legend>'+l+'</legend><div class="p3">'+[["i","Intérieur"],["m","Milieu"],["o","Extérieur"]].map(([s,t])=>'<div class="f"><label for="r-y-'+k+s+'">'+t+'</label><input id="r-y-'+k+s+'" inputmode="decimal" value="'+nv(pyv(k,s))+'" autocomplete="off"></div>').join("")+"</div></fieldset>").join("")+
-    '<p class="hint">Mesure dès l\'arrivée aux stands. « Intérieur » est le côté de la voiture. Le calculateur s\'en sert pour ajuster ta cible à chaud.</p></details>';
+    '</details>';
   const kindOpts=Object.keys(KINDS).map(k=>'<option value="'+k+'"'+((r?r.kind:"course")===k?" selected":"")+">"+KINDS[k]+"</option>").join("");
-  const setupOpts='<option value="">Aucun</option>'+setups.slice().sort((a,b)=>byFr(a.name,b.name)).map(s=>'<option value="'+esc(s.id)+'"'+(r&&s.id===r.setupId?" selected":"")+">"+esc(s.name)+(carById[s.carId]?" ("+esc(carById[s.carId].name)+")":"")+"</option>").join("");
-  $("sheet").innerHTML='<div class="sheetin"><h2>'+(r?"Modifier la course":"Nouvelle course")+'</h2><div class="grid">'+
+  const setupOpts='<option value="">Aucun</option>'+setups.slice().sort((a,b)=>byFr(a.name,b.name)).map(s=>'<option value="'+esc(s.id)+'"'+(r&&s.id===r.setupId?" selected":"")+">"+esc(s.name)+(setupYear(s)||s.track?" — "+[setupYear(s),s.track].filter(Boolean).map(esc).join(" · "):"")+(carById[s.carId]?" ("+esc(carById[s.carId].name)+")":"")+"</option>").join("");
+  $("sheet").innerHTML='<div class="sheetin"><h2>'+(r?"Modifier la course":"Ajouter une course")+'</h2><div class="grid">'+
     '<div class="f full"><label for="r-name">Événement</label><input id="r-name" value="'+v("name")+'" placeholder="Ronde 3, journée de club…" autocomplete="off"></div>'+
     '<div class="f"><label for="r-track">Circuit</label><input id="r-track" list="dl-track" value="'+v("track")+'" autocomplete="off"></div>'+
     '<div class="f"><label for="r-date">Date</label><input id="r-date" type="date" value="'+(r?esc(r.date):todayStr())+'"></div>'+
@@ -982,16 +1128,15 @@ function openRaceForm(id,pre){
     '<div class="f"><label for="r-pos">Position</label><input id="r-pos" value="'+v("pos")+'" placeholder="3e sur 14" autocomplete="off"></div>'+
     '<div class="f"><label for="r-best">Meilleur tour</label><input id="r-best" value="'+v("best")+'" placeholder="1:32.450" autocomplete="off"></div>'+
     '<div class="f"><label for="r-laps">Nombre de tours</label><input id="r-laps" value="'+v("laps")+'" inputmode="numeric" autocomplete="off"></div>'+
-    '<h3 class="gh">Températures et pressions</h3>'+
+    '<h3 class="gh">Températures et pressions <button class="hq" type="button" data-help="racedata" aria-label="Aide" aria-expanded="false">?</button></h3>'+
     '<div class="f"><label for="r-air">Air (°C)</label><input id="r-air" inputmode="decimal" value="'+nv(r?r.airT:pre.airT)+'" placeholder="22" autocomplete="off"></div>'+
     '<div class="f"><label for="r-trk">Piste (°C)</label><input id="r-trk" inputmode="decimal" value="'+nv(r?r.trackT:pre.trackT)+'" placeholder="35" autocomplete="off"></div>'+
     '<fieldset class="f full"><legend>Pressions à froid (psi), avant la sortie</legend>'+pin("c","cold")+"</fieldset>"+
     '<fieldset class="f full"><legend>Pressions à chaud (psi), dès l\'arrivée aux stands</legend>'+pin("h","hotp")+"</fieldset>"+
     pyBlock+
-    '<p class="hint full">Avec l\'air, le froid et le chaud, la course alimente le calculateur de pression.</p>'+
     '<div class="f full"><label for="r-notes">Bilan et changements pour la prochaine fois</label><textarea id="r-notes" rows="5">'+v("notes")+"</textarea></div></div>"+
     '<div class="acts"><button class="btn pri" id="rSave" type="button">Enregistrer</button><button class="btn" id="fCancel" type="button">Annuler</button></div></div>';
-  $("sheet").hidden=false;$("r-name").focus();
+  $("sheet").hidden=false;sheetSig=carsSig();newCarId="";$("r-name").focus();
 }
 async function saveRace(){
   if(!db){toast("Enregistrement impossible ici.");return}
@@ -1021,12 +1166,14 @@ async function removeRace(id){
 function openSetupForm(id){
   const s=id?setupById[id]:null;editing=s?s.id:null;
   const groups=SETUP_GROUPS.map(g=>'<h3 class="gh">'+g[0]+"</h3>"+g[1].map(f=>'<div class="f"><label for="s-'+f[0]+'">'+esc(f[1])+'</label><input id="s-'+f[0]+'" value="'+(s?esc(s.v[f[0]]||""):"")+'" autocomplete="off"></div>').join("")).join("");
-  $("sheet").innerHTML='<div class="sheetin"><h2>'+(s?"Modifier le setup":"Nouveau setup")+'</h2><div class="grid">'+
+  $("sheet").innerHTML='<div class="sheetin"><h2>'+(s?"Modifier le setup":"Ajouter un setup")+'</h2><div class="grid">'+
     '<div class="f full"><label for="s-name">Nom *</label><input id="s-name" value="'+(s?esc(s.name):"")+'" placeholder="Sec, Mont-Tremblant" autocomplete="off"></div>'+
-    '<div class="f full"><label for="s-car">Voiture</label><select id="s-car">'+carOpts(s?s.carId:"")+"</select></div>"+groups+
+    '<div class="f full"><label for="s-car">Voiture</label><select id="s-car">'+carOpts(s?s.carId:"")+"</select></div>"+
+    '<div class="f"><label for="s-year">Année <button class="hq" type="button" data-help="setupmeta" aria-label="Aide" aria-expanded="false">?</button></label><input id="s-year" inputmode="numeric" maxlength="4" value="'+(s?(setupYear(s)||""):new Date().getFullYear())+'" autocomplete="off"></div>'+
+    '<div class="f"><label for="s-track">Piste</label><input id="s-track" list="dl-track" value="'+(s?esc(s.track):"")+'" autocomplete="off"></div>'+groups+
     '<div class="f full"><label for="s-notes">Notes</label><textarea id="s-notes" rows="4">'+(s?esc(s.notes):"")+"</textarea></div></div>"+
     '<div class="acts"><button class="btn pri" id="sSave" type="button">Enregistrer</button><button class="btn" id="fCancel" type="button">Annuler</button></div></div>';
-  $("sheet").hidden=false;$("s-name").focus();
+  $("sheet").hidden=false;sheetSig=carsSig();newCarId="";$("s-name").focus();
 }
 async function saveSetup(){
   const name=$("s-name").value.trim();
@@ -1034,7 +1181,9 @@ async function saveSetup(){
   if(!db){toast("Enregistrement impossible ici.");return}
   const v={};
   SETUP_GROUPS.forEach(g=>g[1].forEach(f=>{const x=$("s-"+f[0]).value.trim();if(x)v[f[0]]=x}));
-  const data={name,carId:$("s-car").value,notes:$("s-notes").value.trim(),v,updatedAt:nowIso()};
+  const yt=$("s-year").value.trim(),yn=parseInt(yt,10);
+  if(yt&&!(/^\d{4}$/.test(yt)&&yn>=1990&&yn<=2100)){$("s-year").focus();toast("Entre une année à 4 chiffres (ex. 2026).");return}
+  const data={name,carId:$("s-car").value,year:yt?yn:null,track:$("s-track").value.trim(),notes:$("s-notes").value.trim(),v,updatedAt:nowIso()};
   $("sSave").disabled=true;
   try{
     if(editing)await db.doc("setups/"+editing).set(Object.assign({},setupById[editing].raw,data));
@@ -1044,12 +1193,82 @@ async function saveSetup(){
 }
 async function dupSetup(id){
   const s=setupById[id];if(!s||!db)return;
-  try{await db.collection("setups").add(Object.assign({},s.raw,{name:s.name+" (copie)",createdAt:nowIso(),updatedAt:nowIso()}));toast("Setup dupliqué.")}
+  try{await db.collection("setups").add(Object.assign({},s.raw,{name:s.name+" (copie)",year:new Date().getFullYear(),createdAt:nowIso(),updatedAt:nowIso()}));toast("Setup dupliqué.")}
   catch(e){toast("Copie impossible.")}
 }
 async function removeSetup(id){
   if(delSetup!==id){delSetup=id;renderAll();return}
   try{await db.doc("setups/"+id).delete();delSetup=null;toast("Setup supprimé.")}catch(e){toast("Suppression impossible.")}
+}
+
+/* ---------- aide (?) ---------- */
+const HELP={
+  cars:"Ajoute chaque voiture une fois. Ensuite, coche celles sur lesquelles va chaque pièce.",
+  races:"Garde une trace de chaque sortie : circuit, conditions, pressions, résultats, setup utilisé et ce qu'il faut changer la prochaine fois. Touche une sortie pour voir son détail.",
+  calc:"Entre la température de l'air et la pression à chaud visée : l'outil calcule la pression à mettre à froid. Plus tu enregistres de sorties avec leurs pressions, plus il devient précis.",
+  fix:"Mesure les pressions dans la minute ou deux après l'arrêt, avec le même manomètre. Purge seulement jusqu'à la cible à chaud, jamais jusqu'au chiffre à froid.",
+  setups:"Une fiche de réglages par voiture, par piste et par année. Duplique-la pour partir d'une base connue, par exemple pour la pluie. Touche une fiche pour voir tous les réglages.",
+  setupmeta:"L'année et la piste servent aux filtres de la liste, pour retrouver un setup même après plusieurs saisons.",
+  min:"Une alerte apparaît quand la quantité descend à ce niveau ou en dessous. Laisse 0 pour ne pas être alerté.",
+  pyro:"Mesure dès l'arrivée aux stands. « Intérieur » est le côté de la voiture. Le calculateur s'en sert pour ajuster ta cible à chaud.",
+  racedata:"Avec l'air, le froid et le chaud, la course alimente le calculateur de pression.",
+  restore:"La restauration remplace les fiches qui ont le même code et garde les autres. Les codes QR déjà imprimés restent valides.",
+  labels:()=>(mode==="server"?"Chaque code QR ouvre la fiche de la pièce (ou la liste d'un emplacement) quand tu le scannes avec l'appareil photo de ton téléphone.":"Chaque code QR ouvre la fiche de la pièce (ou la liste d'un emplacement) quand tu le scannes avec ton téléphone connecté à Claude.")+" Le fichier téléchargé s'ouvre dans ton navigateur : imprime-le avec Cmd+P à l'échelle 100 %, puis découpe le long des pointillés.",
+  base:()=>mode==="server"?"Par défaut, c'est l'adresse de ce serveur. Change-la seulement si tu l'ouvres sous un autre nom. Les étiquettes déjà imprimées gardent l'ancienne.":"Si tu prévois d'héberger l'application sur ton serveur, mets ici son adresse finale (https://…) avant d'imprimer. Les codes fonctionneront après le transfert. Les étiquettes déjà imprimées gardent l'ancienne adresse."
+};
+let helpBtn=null;
+function closeHelp(){const p=$("helpPop");if(p)p.hidden=true;if(helpBtn){helpBtn.setAttribute("aria-expanded","false");helpBtn=null}}
+function openHelp(b){
+  if(helpBtn===b){closeHelp();return}
+  closeHelp();
+  let txt=HELP[b.dataset.help];if(typeof txt==="function")txt=txt();if(!txt)return;
+  const p=$("helpPop");p.textContent=txt;p.style.left="0px";p.style.top="0px";p.hidden=false;
+  const r=b.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight,vw=document.documentElement.clientWidth,vh=window.innerHeight;
+  const left=Math.min(Math.max(8,r.left+r.width/2-w/2),Math.max(8,vw-w-8));
+  let top=r.bottom+8;if(top+h>vh-8)top=Math.max(8,r.top-h-8);
+  p.style.left=left+"px";p.style.top=top+"px";
+  b.setAttribute("aria-expanded","true");helpBtn=b;
+}
+
+/* ---------- accueil (tableau de bord) ---------- */
+function renderHome(){
+  const el=$("v-home");
+  if(!(fresh.cars&&fresh.parts&&fresh.races&&fresh.setups)){el.innerHTML=dbErr?"":'<div class="empty">Chargement…</div>';return}
+  if(homeCar&&!carById[homeCar])homeCar="";
+  const sel=cars.length>1?homeCar:"";
+  const tc=sel?carById[sel]:(cars.length===1?cars[0]:null);
+  const myParts=parts.filter(p=>!sel||p.carIds.includes(sel));
+  const myRaces=races.filter(r=>!sel||r.carId===sel).sort((a,b)=>b.date.localeCompare(a.date));
+  const mySetups=setups.filter(s=>!sel||s.carId===sel);
+  const low=myParts.filter(p=>stockState(p)).sort((a,b)=>(stockState(a)==="out"?0:1)-(stockState(b)==="out"?0:1)||byFr(a.title,b.title));
+  const yr=new Date().getFullYear(),nYear=myRaces.filter(r=>raceYear(r)===yr).length,nOut=low.filter(p=>stockState(p)==="out").length;
+  const head='<div class="hhead"><div style="min-width:0"><small>Voiture</small><h1>'+(tc?esc(tc.name):(cars.length?"Toutes les voitures":"Bienvenue"))+"</h1>"+(tc&&tc.note?'<div class="hint" style="margin:2px 0 0">'+esc(tc.note)+"</div>":"")+"</div>"+
+    (cars.length>1?'<select id="hCar" aria-label="Voiture affichée"><option value="">Toutes les voitures</option>'+cars.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===sel?" selected":"")+">"+esc(c.name)+"</option>").join("")+"</select>":"")+"</div>";
+  const qa='<div class="qa"><button class="btn pri" data-act="addpart" type="button">Ajouter une pièce</button><button class="btn" data-act="addrace" type="button">Ajouter une course</button><button class="btn" data-act="addsetup" type="button">Ajouter un setup</button><button class="btn" data-act="addcar" type="button">Ajouter une voiture</button></div>';
+  const tiles='<div class="tiles">'+
+    '<a class="tile" href="#pieces"><span>Pièces</span><b>'+myParts.length+"</b><small>"+(sel?"pour cette voiture":"au total")+"</small></a>"+
+    '<button class="tile '+(low.length?"bad":"ok")+'" data-act="showlow" type="button"><span>Stock bas</span><b>'+low.length+"</b><small>"+(low.length?(nOut?pl(nOut,"en rupture"):"sous le seuil"):"tout est en ordre")+"</small></button>"+
+    '<a class="tile" href="#courses"><span>Courses</span><b>'+myRaces.length+"</b><small>"+pl(nYear,"sortie")+" en "+yr+"</small></a>"+
+    '<a class="tile" href="#setups"><span>Setups</span><b>'+mySetups.length+"</b><small>"+(mySetups.length?"voir la liste":"aucun pour l'instant")+"</small></a></div>";
+  const welcome=!cars.length?'<section class="card" style="margin-bottom:12px"><h2>Pour commencer</h2><p class="hint">Ajoute ta voiture, puis tes pièces. Tout le reste s\'organise autour.</p><button class="btn pri" data-act="addcar" type="button">Ajouter une voiture</button></section>':"";
+  const restock='<section class="card"><h2>À réapprovisionner</h2>'+(low.length?
+    low.slice(0,6).map(p=>'<div class="hrow"><div style="min-width:0"><a class="ptitle" href="#p-'+p.code+'">'+esc(p.title)+'</a><div class="meta"><span class="code">'+p.code+"</span>"+(p.location?"<span>Empl. "+esc(p.location)+"</span>":"")+(p.min>0?"<span>Seuil "+fmt(p.min)+" "+unitOf(p).label+"</span>":"")+"</div></div>"+stepper(p)+"</div>").join("")+
+    (low.length>6?'<div class="acts"><button class="btn sm" data-act="showlow" type="button">Voir les '+low.length+" pièces</button></div>":""):
+    '<div class="hok">✓ Aucune pièce sous le seuil.</div>')+"</section>";
+  const lr=myRaces[0];
+  const last='<section class="card"><h2>Dernière sortie</h2>'+(lr?
+    '<div class="etitle">'+esc(lr.name||lr.track||"Sans titre")+'</div><div class="meta"><span>'+esc(fmtShort(lr.date))+"</span>"+(lr.track?"<span>"+esc(lr.track)+"</span>":"")+"<span>"+KINDS[lr.kind]+"</span></div>"+raceStats(lr)+
+    (setupById[lr.setupId]||(!sel&&carById[lr.carId])?'<div class="chips">'+(!sel?carChip(lr.carId):"")+(setupById[lr.setupId]?'<span class="chip">Setup : '+esc(setupById[lr.setupId].name)+"</span>":"")+"</div>":"")+
+    '<div class="acts"><a class="btn sm" href="#courses">Voir les courses</a><a class="btn sm" href="#pressions">Pression à froid</a></div>':
+    '<div class="empty">Aucune sortie enregistrée.<br><button class="btn pri" data-act="addrace" type="button">Ajouter une course</button></div>')+"</section>";
+  const best=new Map();
+  myRaces.forEach(r=>{const t=parseLap(r.best),k=r.track.trim();if(t==null||!k)return;const o=best.get(k.toLowerCase());if(!o)best.set(k.toLowerCase(),{track:k,t,best:r.best,date:r.date});else if(t<o.t){o.t=t;o.best=r.best;o.date=r.date}});
+  const bl=[...best.values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+  const laps=bl.length?'<section class="card"><h2>Meilleurs tours par piste</h2>'+bl.map(x=>'<div class="hrow"><div style="min-width:0"><b>'+esc(x.track)+'</b><div class="meta"><span>'+esc(fmtShort(x.date))+'</span></div></div><span class="code" style="font-weight:700;font-size:1.1rem">'+esc(x.best)+"</span></div>").join("")+"</section>":"";
+  const rs=mySetups.slice().sort((a,b)=>String(b.raw.updatedAt||b.raw.createdAt||"").localeCompare(String(a.raw.updatedAt||a.raw.createdAt||""))).slice(0,3);
+  const sets='<section class="card"><h2>Setups récents</h2>'+(rs.length?rs.map(s=>'<div class="hrow"><div style="min-width:0"><b>'+esc(s.name||"Sans nom")+'</b><div class="meta">'+[setupYear(s),s.track,(!sel&&carById[s.carId])?carById[s.carId].name:""].filter(Boolean).map(x=>"<span>"+esc(x)+"</span>").join("")+"</div></div></div>").join("")+'<div class="acts"><a class="btn sm" href="#setups">Voir les setups</a></div>':
+    '<div class="empty">Aucun setup pour l\'instant.<br><button class="btn pri" data-act="addsetup" type="button">Ajouter un setup</button></div>')+"</section>";
+  el.innerHTML=head+welcome+qa+tiles+'<div class="hgrid">'+restock+last+laps+sets+"</div>";
 }
 
 /* ---------- fichiers : CSV, étiquettes, sauvegarde ---------- */
@@ -1171,6 +1390,10 @@ async function updRun(kind){
 
 /* ---------- événements ---------- */
 document.addEventListener("click",ev=>{
+  const hb=ev.target.closest("[data-help]");
+  if(hb){ev.preventDefault();ev.stopPropagation();openHelp(hb);return}
+  if(helpBtn&&!ev.target.closest("#helpPop"))closeHelp();
+  if(ev.target.id==="modal"){closeModal();return}
   const b=ev.target.closest("[data-act]");
   if(b){
     const a=b.dataset.act;
@@ -1178,7 +1401,11 @@ document.addEventListener("click",ev=>{
     else if(a==="edit")openForm(b.dataset.code);
     else if(a==="delpart")removePart(b.dataset.code);
     else if(a==="label"){labMode="parts";labSel.parts=new Set([b.dataset.code]);location.hash="etiquettes"}
-    else if(a==="editcar"){const c=carById[b.dataset.id];if(c){editCar=c.id;$("carName").value=c.name;$("carNote").value=c.note||"";$("carSave").textContent="Enregistrer";$("carCancel").hidden=false;$("carName").focus()}}
+    else if(a==="editcar")openCarModal(b.dataset.id);
+    else if(a==="addcar")openCarModal(null);
+    else if(a==="addpart")openForm(null);
+    else if(a==="rreset"){["rCar","rYear","rTrack"].forEach(i=>{$(i).value=""});renderAll()}
+    else if(a==="sreset"){["sCar","sYear","sTrack"].forEach(i=>{$(i).value=""});renderAll()}
     else if(a==="delcar")removeCar(b.dataset.id);
     else if(a==="addrace")openRaceForm(null);
     else if(a==="calcsug"&&calcSug){if(calcSug.f!=null)$("cTf").value=fp(calcSug.f,1).replace(",",".");if(calcSug.r!=null)$("cTr").value=fp(calcSug.r,1).replace(",",".");saveCalcPrefs();updateCalc()}
@@ -1196,7 +1423,11 @@ document.addEventListener("click",ev=>{
     else if(a==="editsetup")openSetupForm(b.dataset.id);
     else if(a==="dupsetup")dupSetup(b.dataset.id);
     else if(a==="delsetup")removeSetup(b.dataset.id);
-    else if(a==="showlow"){$("fStock").value="low";renderAll()}
+    else if(a==="showlow"){
+      $("fStock").value="low";
+      if(view==="home"&&cars.length>1&&homeCar&&carById[homeCar])$("fCar").value=homeCar;
+      if(location.hash.slice(1)==="pieces")renderAll();else location.hash="pieces";
+    }
     else if(a==="lmode"){labMode=b.dataset.mode;renderAll()}
     else if(a==="lall"){labelItems().forEach(i=>labSel[labMode].add(i.key));renderAll()}
     else if(a==="lnone"){labelItems().forEach(i=>labSel[labMode].delete(i.key));renderAll()}
@@ -1207,7 +1438,7 @@ document.addEventListener("click",ev=>{
   else if(id==="rSave")saveRace();
   else if(id==="sSave")saveSetup();
   else if(id==="fCancel")closeForm();
-  else if(id==="carCancel")resetCarForm();
+  else if(id==="mCancel")closeModal();
   else if(id==="importGo")importOld();
   else if(id==="importNo"){importHidden=true;renderAll()}
   else if(id==="lDl")exportLabels();
@@ -1221,9 +1452,11 @@ document.addEventListener("change",ev=>{
   const t=ev.target;
   if(t.dataset&&t.dataset.act==="lsel"){const s=labSel[labMode];if(t.checked)s.add(t.dataset.key);else s.delete(t.dataset.key);renderAll()}
   else if(t.id==="lSize"){labSize=t.value;renderAll()}
-  else if(t.id==="lCar"||t.id==="fCar"||t.id==="fStock"||t.id==="rCar"||t.id==="sCar")renderAll();
+  else if(t.id==="lCar"||t.id==="fCar"||t.id==="fStock"||t.id==="rCar"||t.id==="sCar"||t.id==="rYear"||t.id==="rTrack"||t.id==="sYear"||t.id==="sTrack")renderAll();
+  else if(t.id==="hCar"){homeCar=t.value;try{localStorage.setItem("inv-homecar",homeCar)}catch(e){}renderAll()}
   else if(t.id==="r-setup"){
     const s=setupById[t.value];if(!s)return;
+    if(s.track&&$("r-track")&&!$("r-track").value.trim())$("r-track").value=s.track;
     [["fl","pfl"],["fr","pfr"],["rl","prl"],["rr","prr"]].forEach(([k,sk])=>{const el=$("r-c-"+k);if(el&&!el.value.trim()&&s.v[sk]&&fstrict(s.v[sk]))el.value=s.v[sk].replace(",",".")});
   }
   else if(t.id==="rFile"){const f=t.files&&t.files[0];t.value="";restoreBackup(f)}
@@ -1236,15 +1469,19 @@ document.addEventListener("change",ev=>{
 });
 $("q").addEventListener("input",renderParts);
 document.addEventListener("input",ev=>{const t=ev.target;if(t&&t.closest&&t.closest("#calc")){saveCalcPrefs();updateCalc()}});
-$("carForm").addEventListener("submit",saveCar);
+document.addEventListener("submit",ev=>{if(ev.target&&ev.target.id==="carForm"){ev.preventDefault();saveCar()}});
+document.addEventListener("input",ev=>{if(ev.target&&ev.target.id==="lQ")renderAll()});
+document.addEventListener("toggle",ev=>{const d=ev.target;if(d&&d.dataset&&d.dataset.k){if(d.open)openSet.add(d.dataset.k);else openSet.delete(d.dataset.k)}},true);
+window.addEventListener("scroll",()=>{if(helpBtn)closeHelp()},{passive:true});
+window.addEventListener("resize",closeHelp);
 $("goForm").addEventListener("submit",ev=>{ev.preventDefault();const c=$("goCode").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");if(!c)return;$("goCode").value="";location.hash="p-"+c});
-document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&!$("sheet").hidden)closeForm()});
+document.addEventListener("keydown",ev=>{if(ev.key!=="Escape")return;if(helpBtn)closeHelp();else if(!$("modal").hidden)closeModal();else if(!$("sheet").hidden)closeForm()});
 
 /* ---------- données ---------- */
 function normPart(d){const x=d.data()||{};return{code:d.id,title:String(x.title||""),ref:String(x.ref||""),supplier:String(x.supplier||""),description:String(x.description||""),
   carIds:Array.isArray(x.carIds)?x.carIds.map(String):[],location:String(x.location||""),qty:num(x.qty),unit:UNITS[x.unit]?x.unit:"ch",min:num(x.min),raw:x}}
 const normRace=d=>{const x=d.data()||{};return{id:d.id,name:S(x.name),track:S(x.track),date:S(x.date),kind:KINDS[x.kind]?x.kind:"course",carId:S(x.carId),setupId:S(x.setupId),cond:S(x.cond),pos:S(x.pos),best:S(x.best),laps:S(x.laps),hot:S(x.hot),notes:S(x.notes),airT:fnum(x.airT),trackT:fnum(x.trackT),cold:p4(x.cold),hotp:p4(x.hotp),pyro:pyr(x),raw:x}};
-const normSetup=d=>{const x=d.data()||{},v={};if(x.v&&typeof x.v==="object")Object.keys(x.v).forEach(k=>{v[k]=S(x.v[k])});return{id:d.id,name:S(x.name),carId:S(x.carId),notes:S(x.notes),v,raw:x}};
+const normSetup=d=>{const x=d.data()||{},v={};if(x.v&&typeof x.v==="object")Object.keys(x.v).forEach(k=>{v[k]=S(x.v[k])});const yn=parseInt(x.year,10);return{id:d.id,name:S(x.name),carId:S(x.carId),year:yn>1900&&yn<2200?yn:null,track:S(x.track),notes:S(x.notes),v,raw:x}};
 const onErr=e=>{dbErr=e||{code:"unavailable"};renderAll()};
 const live=()=>{if(mode==="server")dbErr=null};
 route();
