@@ -1,0 +1,11 @@
+services:
+  inventaire:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      APP_USER: garage
+      APP_PASSWORD: "CHANGE-MOI"
+    volumes:
+      - ./data:/data

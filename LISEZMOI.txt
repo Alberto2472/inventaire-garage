@@ -1,0 +1,128 @@
+INVENTAIRE DE PIÈCES - VERSION SERVEUR
+=======================================
+
+Contenu du dossier
+  index.html          l'application (la même page que dans Claude)
+  qrcode.js           génération des codes QR (incluse, aucun accès externe requis)
+  server.js           le serveur (Node.js 18 ou plus, aucune dépendance à installer)
+  manifest.json       numéro de version et empreintes des fichiers (pour les mises à jour)
+  demarrer.bat        démarrage sous Windows, avec relance automatique
+  Dockerfile          pour construire une image Docker
+  docker-compose.yml  démarrage Docker en une commande
+  LISEZMOI.txt        ce fichier
+
+
+1. DÉMARRER SANS DOCKER
+-----------------------
+Dans ce dossier (PowerShell) :
+
+  node server.js
+
+Ouvre ensuite http://localhost:3000
+Par défaut, le site est ouvert : aucun mot de passe. Pour en ajouter un :
+
+  $env:APP_PASSWORD="un-mot-de-passe-long"
+  node server.js
+
+(identifiant : garage). Sous Linux ou Mac : APP_PASSWORD="..." node server.js
+
+Pour garder le serveur actif en permanence, utilise un gestionnaire de
+processus (systemd, pm2), demarrer.bat sous Windows, ou Docker.
+
+
+2. DÉMARRER AVEC DOCKER
+-----------------------
+  a) Ouvre docker-compose.yml et règle APP_PASSWORD (ou vide-le pour un accès ouvert).
+  b) Lance :  docker compose up -d --build
+  c) Les données sont dans le dossier ./data (il est créé tout seul).
+Les mises à jour depuis le site ne sont pas prévues avec Docker : refais
+docker compose up -d --build avec les nouveaux fichiers.
+
+
+3. HTTPS (OBLIGATOIRE HORS DE TON RÉSEAU LOCAL)
+-----------------------------------------------
+Sans HTTPS, tout circule en clair. Mets le serveur derrière un service qui
+s'occupe du certificat : Tailscale Funnel (gratuit, sans domaine) ou un proxy
+inverse comme Caddy. Exemple avec Caddy :
+
+  inventaire.tondomaine.com {
+      reverse_proxy localhost:3000
+  }
+
+
+4. LES CODES QR
+---------------
+Chaque code QR encode l'adresse de l'application, suivie du code de la pièce.
+Sur le serveur, l'adresse utilisée est celle de la page ouverte : génère donc
+les étiquettes depuis l'adresse publique, pas depuis localhost. Tu peux la
+changer dans Étiquettes > Réglages et sauvegarde.
+
+
+5. DONNÉES ET SAUVEGARDES
+-------------------------
+  data/data.json      toutes tes données (pièces, voitures, courses, setups)
+  data/backups/       une copie par jour, les 14 dernières sont gardées
+  data/update/        copies des fichiers de l'application avant chaque mise à jour
+
+Pour sauvegarder à la main, copie data/data.json. Tu peux aussi utiliser
+Étiquettes > Réglages et sauvegarde > Exporter une sauvegarde (JSON).
+
+
+6. MISES À JOUR DEPUIS LE SITE
+------------------------------
+Les nouvelles versions de l'application sont publiées dans un dépôt GitHub
+public (seulement le code, jamais tes données). Dans le site : Étiquettes >
+Réglages et sauvegarde > Mises à jour du site.
+
+  - Chercher une mise à jour : compare ta version à celle du dépôt.
+  - Mettre à jour : télécharge les fichiers, vérifie leur empreinte, teste que
+    le nouveau serveur démarre, garde une copie de l'ancienne version, installe
+    et redémarre. Si la vérification échoue, rien n'est changé.
+  - Revenir à la version précédente : remet la copie. Un deuxième clic
+    redonne la version la plus récente.
+
+Réglages (variables d'environnement, déjà dans demarrer.bat) :
+  UPDATE_KEY    clé secrète de 12 caractères ou plus. Sans elle, les mises à
+                jour sont désactivées. À entrer dans le site la première fois.
+  UPDATE_REPO   dépôt GitHub public, par exemple  pseudo/inventaire-garage
+  UPDATE_BRANCH branche (main par défaut)
+  SUPERVISED    1 si un script relance le serveur quand il s'arrête
+                (demarrer.bat le fait). Sinon, relance-le toi-même après
+                une mise à jour.
+
+Sécurité : seuls les fichiers server.js, index.html et qrcode.js peuvent être
+remplacés, et seulement s'ils correspondent aux empreintes du manifest.json du
+dépôt. Quiconque peut écrire dans ton dépôt GitHub peut donc changer ton
+application : protège ton compte GitHub (mot de passe long, double
+authentification). Garde UPDATE_KEY secrète.
+
+
+7. RÉGLAGES (VARIABLES D'ENVIRONNEMENT)
+---------------------------------------
+  PORT           port d'écoute, 3000 par défaut
+  HOST           adresse d'écoute, 0.0.0.0 par défaut (127.0.0.1 derrière un proxy)
+  DATA_DIR       dossier des données, ./data par défaut
+  APP_USER       identifiant, garage par défaut
+  APP_PASSWORD   mot de passe d'accès au site. Vide = site ouvert à tous ceux
+                 qui connaissent l'adresse.
+
+
+8. LIMITES À CONNAÎTRE
+----------------------
+  - Site ouvert : toute personne qui connaît l'adresse peut voir, modifier et
+    supprimer tes données. Garde l'adresse pour toi et fais des sauvegardes.
+  - Les écrans se mettent à jour toutes les 4 secondes environ.
+  - Si deux personnes modifient la même pièce en même temps, la dernière
+    modification enregistrée gagne.
+  - Le fichier data.json est lu en entier au démarrage : c'est parfait pour
+    quelques milliers de pièces, pas pour des centaines de milliers.
+
+
+9. CALCULATEUR DE PRESSION ET PYROMÈTRE (page Courses)
+-------------------------------------------------------
+Entre la température de l'air et la pression à chaud visée : l'outil donne la
+pression à froid à régler pour chaque pneu. Pour qu'il apprenne de ta voiture,
+enregistre dans chaque course la température de l'air, les pressions à froid
+(avant la sortie) et à chaud (dès l'arrivée aux stands). Les relevés du
+pyromètre (3 points par pneu, en °C ou °F) servent à proposer un ajustement de
+1 ou 2 psi de la cible à chaud.

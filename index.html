@@ -1,0 +1,1276 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Inventaire voiture de course</title>
+<meta name="claude:search" content="Application d'inventaire de pièces pour voitures de course. On crée des pièces avec titre, fournisseur, description, emplacement, quantité, unité de stock (chacun, boîte, kg, L) et seuil minimum, on indique sur quelles voitures elles vont, puis on génère et télécharge des étiquettes avec code QR à coller sur les emplacements de rangement. Suivi des courses et des setups de voiture, avec relevés de pyromètre (pressions de pneus, géométrie, suspension, freins, résultats et bilan), avec un calculateur de pression à froid qui prédit la pression à régler selon la température et la pression à chaud visée, et qui apprend des séances enregistrées. Fonctionne dans Claude ou sur un serveur autonome. Aussi appelé gestion de stock de garage.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Mise en page : en-tête collant avec trois onglets, liste de fiches, feuille plein écran pour le formulaire.
+   Palette : gris atelier, encre quasi noire, un seul orange signal. */
+:root{
+  --bg:#eceff0;--surface:#ffffff;--surface2:#f3f5f6;--ink:#14181b;--mut:#5b666d;--line:#d2d8db;
+  --acc:#d63a00;--acc-ink:#ffffff;--bad:#b3261e;--warn:#946000;--ok:#1b7f45;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101315;--surface:#181c1f;--surface2:#1f2428;--ink:#eceff0;--mut:#9aa5ab;--line:#2c3338;
+  --acc:#ff6a35;--acc-ink:#1a0a03;--bad:#ff7b72;--warn:#f2b04c;--ok:#4ccc85;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101315;--surface:#181c1f;--surface2:#1f2428;--ink:#eceff0;--mut:#9aa5ab;--line:#2c3338;
+  --acc:#ff6a35;--acc-ink:#1a0a03;--bad:#ff7b72;--warn:#f2b04c;--ok:#4ccc85;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.wrap{max-width:780px;margin:0 auto}
+a{color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:12px}
+.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font:700 1.7rem/1 var(--display);letter-spacing:.03em;text-transform:uppercase;text-decoration:none}
+.mark{width:20px;height:20px;border:2px solid var(--ink);background:conic-gradient(var(--ink) 25%,var(--surface) 0 50%,var(--ink) 0 75%,var(--surface) 0)}
+.go{display:flex;gap:6px;min-width:0}
+.go input{width:13ch;font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.tabs{display:flex;gap:2px;margin-top:6px;overflow-x:auto}
+.tabs a{padding:10px 14px;font-weight:600;color:var(--mut);text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--acc)}
+.tabs .n{font-family:var(--mono);font-size:.75rem;color:var(--mut);margin-left:4px}
+@media (max-width:520px){.tabs a{padding:10px 7px;font-size:.88rem}.tabs .n{display:none}}
+
+main{padding-top:16px}
+h1,h2{font-family:var(--display);text-transform:uppercase;letter-spacing:.03em;margin:0;text-wrap:balance}
+h1{font-size:1.9rem;line-height:1.05} h2{font-size:1.35rem}
+
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-height:44px;width:100%;min-width:0}
+textarea{resize:vertical}
+.btn{font:600 .95rem var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:0 16px;min-height:44px;cursor:pointer;white-space:nowrap}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:.85rem}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.tools #q,.tools .btn{grid-column:1/-1}
+@media (min-width:700px){.tools{grid-template-columns:2fr 1.2fr 1.2fr auto}.tools #q,.tools .btn{grid-column:auto}}
+
+.note{background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.empty{color:var(--mut);padding:36px 8px;text-align:center}
+.empty .btn{margin-top:12px}
+
+.part{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:8px}
+.ptitle{font:700 1.2rem/1.15 var(--display);letter-spacing:.02em;text-transform:uppercase;text-decoration:none;overflow-wrap:anywhere}
+.ptitle:hover{text-decoration:underline}
+.meta{color:var(--mut);font-size:.85rem;margin-top:3px;display:flex;flex-wrap:wrap;gap:2px 12px}
+.code{font-family:var(--mono);font-weight:500;letter-spacing:.06em}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:500;border:1px solid var(--line);background:var(--surface2);border-radius:99px;padding:2px 10px 2px 8px}
+.chip i{width:9px;height:9px;border-radius:50%}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:40px;height:40px;font-size:1.3rem;line-height:1;background:var(--surface2);border:1px solid var(--line);border-radius:6px;color:var(--ink);cursor:pointer;flex:none}
+.step output{min-width:2.2ch;text-align:right;font:700 1.25rem var(--mono);font-variant-numeric:tabular-nums}
+.step .u{min-width:3.2ch;font-size:.8rem;color:var(--mut);margin-right:2px}
+.step.out output{color:var(--bad)}
+.step.low output{color:var(--warn)}
+.pill{font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--bad);border:1px solid var(--bad);border-radius:4px;padding:1px 6px}
+.pill.low{color:var(--warn);border-color:var(--warn)}
+
+.back{display:inline-block;margin-bottom:12px;color:var(--mut);text-decoration:none;font-weight:600}
+.detail{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px}
+.dhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;margin:16px 0}
+.facts dt{color:var(--mut);font-size:.85rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding-top:2px}
+.facts dd{margin:0;overflow-wrap:anywhere}
+.desc{white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid var(--line);padding-top:14px}
+.qrbox{display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.qrbox .qr{width:150px;height:150px;flex:none;border:1px solid var(--line)}
+.qrbox .qr svg{display:block;width:100%;height:100%}
+.qrbox p{margin:0;color:var(--mut);font-size:.85rem;min-width:0;overflow-wrap:anywhere;flex:1 1 200px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+
+.cform{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:16px;align-items:end}
+.cform label,.f label,.f legend{display:block;font-size:.8rem;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;padding:0}
+@media (max-width:560px){.cform{grid-template-columns:1fr}}
+.car{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:8px}
+.car b{font:700 1.15rem var(--display);text-transform:uppercase;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.car b i{width:12px;height:12px;border-radius:50%}
+.car small{display:block;color:var(--mut)}
+
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sheetin{max-width:640px;margin:0 auto}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.grid .full{grid-column:1/-1}
+@media (max-width:520px){.grid{grid-template-columns:1fr}}
+fieldset.f{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:0;min-width:0}
+.pick{display:flex;flex-wrap:wrap;gap:8px 16px}
+.pick label{display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:1rem;font-weight:500;color:var(--ink);margin:0;min-height:36px}
+.pick input{width:20px;min-height:20px;height:20px;accent-color:var(--acc)}
+
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:600 .9rem var(--body);background:var(--surface);color:var(--mut);border:0;padding:0 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.lrow{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin-bottom:6px;min-height:44px}
+.lrow input{width:20px;min-height:20px;height:20px;accent-color:var(--acc);flex:none}
+.lrow span{flex:1;min-width:0;overflow-wrap:anywhere}
+.lopts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.lopts select{width:auto;max-width:100%}
+.llist{max-height:340px;overflow:auto;margin:8px 0 16px}
+.prev{overflow-x:auto;padding:14px;background:var(--surface2);border:1px solid var(--line);border-radius:8px}
+.labgrid{display:flex;flex-wrap:wrap;gap:3mm}
+details{margin-top:20px} summary{cursor:pointer;color:var(--mut);font-weight:600}
+details .f{margin-top:10px}
+.hint{color:var(--mut);font-size:.88rem;margin:6px 0}
+
+.toast{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;
+  padding:0 max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));pointer-events:none}
+.toast span{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-weight:500;max-width:480px}
+
+.tools2{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:14px}
+.ecard{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:8px}
+.etitle{font:700 1.2rem/1.15 var(--display);letter-spacing:.02em;text-transform:uppercase;overflow-wrap:anywhere}
+.ecard .facts{margin:10px 0 0}
+.ecard .chips{margin-top:8px}
+.etxt{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.ecard details{margin-top:10px}
+.sgrp h3{font:700 .95rem var(--display);text-transform:uppercase;letter-spacing:.05em;margin:12px 0 0;color:var(--mut)}
+.gh{grid-column:1/-1;margin:8px 0 -6px;font:700 1rem var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--mut);border-bottom:1px solid var(--line);padding-bottom:4px}
+
+.calc{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:16px}
+.calc h2{margin:0}
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.cgrid .w2{grid-column:span 2}
+@media (max-width:560px){.cgrid{grid-template-columns:1fr 1fr}}
+.tires{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin:12px 0 8px}
+.tire{background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.tire small{display:block;color:var(--mut);font-weight:600;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase}
+.tire b{display:block;font:700 2rem/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.tire em{display:block;font-style:normal;color:var(--mut);font-size:.8rem}
+.axl{margin:4px 0;font-size:.88rem;color:var(--mut)}
+.axl b{color:var(--ink)}
+.badge{display:inline-block;font-size:.72rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-left:4px;color:var(--mut)}
+.badge.ok{color:var(--ok);border-color:var(--ok)}
+.badge.mid,.badge.def{color:var(--warn);border-color:var(--warn)}
+.badge.low{color:var(--bad);border-color:var(--bad)}
+.warnp{color:var(--warn);font-size:.88rem;margin:6px 0}
+.sug{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin-bottom:8px;font-size:.9rem}
+.p4{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.why{font-size:.9rem;color:var(--mut)}
+.why p{margin:8px 0}
+.why ul{margin:8px 0;padding-left:20px}
+.why table{border-collapse:collapse;font-size:.85rem;width:100%}
+.why td,.why th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+.tbx{overflow-x:auto}
+
+.updh{font:700 1rem var(--display);text-transform:uppercase;letter-spacing:.05em;margin:22px 0 0;color:var(--mut);border-top:1px solid var(--line);padding-top:14px}
+.p3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+
+/* Étiquettes : objets en papier, toujours noir sur blanc, quel que soit le thème. */
+.lbl{box-sizing:border-box;width:var(--lw);height:var(--lh);border:.3mm dashed #888;padding:2mm;display:flex;gap:2.5mm;align-items:center;
+  background:#fff;color:#000;font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;overflow:hidden;break-inside:avoid;flex:none}
+.lq{flex:none;width:var(--lq);height:var(--lq)} .lq svg{display:block;width:100%;height:100%}
+.lx{min-width:0;display:flex;flex-direction:column;gap:.7mm}
+.lt{font-weight:700;font-size:var(--lf);line-height:1.05;text-transform:uppercase;overflow-wrap:anywhere}
+.lk{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:calc(var(--lf)*.68);letter-spacing:.06em;font-weight:700}
+.ls{font-family:Arial,sans-serif;font-size:calc(var(--lf)*.55);line-height:1.15;color:#222;overflow-wrap:anywhere}
+.sz-s{--lw:50mm;--lh:25mm;--lq:21mm;--lf:3.7mm}
+.sz-m{--lw:70mm;--lh:35mm;--lq:29mm;--lf:4.9mm}
+.sz-l{--lw:100mm;--lh:50mm;--lq:42mm;--lf:7mm}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="#pieces"><span class="mark" aria-hidden="true"></span>Inventaire</a>
+    <form class="go" id="goForm">
+      <label class="sr" for="goCode">Code d'une pièce</label>
+      <input id="goCode" placeholder="CODE" autocomplete="off" autocapitalize="characters" maxlength="12">
+      <button class="btn" type="submit">Aller</button>
+    </form>
+  </div>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#pieces" data-tab="parts">Pièces<span class="n" id="nParts"></span></a>
+    <a href="#voitures" data-tab="cars">Voitures<span class="n" id="nCars"></span></a>
+    <a href="#courses" data-tab="races">Courses<span class="n" id="nRaces"></span></a>
+    <a href="#setups" data-tab="setups">Setups<span class="n" id="nSetups"></span></a>
+    <a href="#etiquettes" data-tab="labels">Étiquettes</a>
+  </nav>
+</header>
+
+<main>
+  <div class="note" id="status" role="status" hidden></div>
+
+  <section id="v-parts" hidden>
+    <div class="note" id="importBanner" hidden>
+      <span id="importText"></span>
+      <span><button class="btn sm pri" id="importGo" type="button">Importer</button> <button class="btn sm" id="importNo" type="button">Plus tard</button></span>
+    </div>
+    <div class="note" id="locBanner" hidden></div>
+    <div class="note" id="lowBanner" hidden><span id="lowText"></span><button class="btn sm" type="button" data-act="showlow">Voir</button></div>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Chercher : titre, code, fournisseur…" aria-label="Chercher une pièce">
+      <select id="fCar" aria-label="Filtrer par voiture"></select>
+      <select id="fStock" aria-label="Filtrer par stock">
+        <option value="">Tous les stocks</option>
+        <option value="low">Stock bas ou rupture</option>
+        <option value="out">Rupture seulement</option>
+      </select>
+      <button class="btn pri" id="addPart" type="button">Nouvelle pièce</button>
+    </div>
+    <div id="partList"></div>
+  </section>
+
+  <section id="v-detail" hidden></section>
+
+  <section id="v-cars" hidden>
+    <h1>Voitures</h1>
+    <p class="hint">Ajoute chaque voiture une fois. Ensuite, coche celles sur lesquelles va chaque pièce.</p>
+    <form class="cform" id="carForm">
+      <div class="f"><label for="carName">Nom *</label><input id="carName" placeholder="Civic EG6 #14" autocomplete="off"></div>
+      <div class="f"><label for="carNote">Note</label><input id="carNote" placeholder="Classe, année, moteur…" autocomplete="off"></div>
+      <div style="display:flex;gap:6px"><button class="btn pri" id="carSave" type="submit">Ajouter</button><button class="btn" id="carCancel" type="button" hidden>Annuler</button></div>
+    </form>
+    <div id="carList"></div>
+  </section>
+
+  <section id="v-races" hidden>
+    <h1>Courses</h1>
+    <p class="hint">Garde une trace de chaque sortie : circuit, conditions, pressions, résultats, setup utilisé et ce qu'il faut changer la prochaine fois.</p>
+    <section class="calc" id="calc" aria-labelledby="calcT">
+      <h2 id="calcT">Pression à froid à régler</h2>
+      <p class="hint">Entre la température et la pression à chaud visée : l'outil calcule la pression à mettre à froid. Plus tu enregistres de sorties avec leurs pressions, plus il devient précis.</p>
+      <div class="cgrid">
+        <div class="f w2"><label for="cCar">Voiture</label><select id="cCar"></select></div>
+        <div class="f w2"><label for="cTrack">Circuit (facultatif)</label><input id="cTrack" list="dl-track" autocomplete="off"></div>
+        <div class="f"><label for="cAir">Air (°C)</label><input id="cAir" inputmode="decimal" placeholder="22" autocomplete="off"></div>
+        <div class="f"><label for="cTrk">Piste (°C)</label><input id="cTrk" inputmode="decimal" placeholder="35" autocomplete="off"></div>
+        <div class="f"><label for="cTf">Chaud visé AV (psi)</label><input id="cTf" inputmode="decimal" value="35" autocomplete="off"></div>
+        <div class="f"><label for="cTr">Chaud visé AR (psi)</label><input id="cTr" inputmode="decimal" value="35" autocomplete="off"></div>
+      </div>
+      <div id="calcSug"></div>
+      <div id="calcPyro"></div>
+      <div id="calcOut" aria-live="polite"></div>
+      <details>
+        <summary>Au stand : corriger à chaud</summary>
+        <p class="hint">Mesure les pressions dans la minute ou deux après l'arrêt, avec le même manomètre. Purge seulement jusqu'à la cible à chaud, jamais jusqu'au chiffre à froid.</p>
+        <div class="cgrid">
+          <div class="f"><label for="cH-fl">AVG (psi)</label><input id="cH-fl" inputmode="decimal" autocomplete="off"></div>
+          <div class="f"><label for="cH-fr">AVD (psi)</label><input id="cH-fr" inputmode="decimal" autocomplete="off"></div>
+          <div class="f"><label for="cH-rl">ARG (psi)</label><input id="cH-rl" inputmode="decimal" autocomplete="off"></div>
+          <div class="f"><label for="cH-rr">ARD (psi)</label><input id="cH-rr" inputmode="decimal" autocomplete="off"></div>
+        </div>
+        <div id="calcFix"></div>
+      </details>
+      <details>
+        <summary>Comment c'est calculé</summary>
+        <div class="why" id="calcWhy">
+          <p>L'air du pneu suit la loi des gaz : à volume constant, la pression absolue (manomètre + 14,7 psi) est proportionnelle à la température en kelvin. Le modèle cherche donc de combien l'air du pneu chauffe en piste (le « ΔT effectif »), puis en déduit la pression à froid qui donne ta pression à chaud visée.</p>
+          <p>À chaque course où tu entres la température de l'air, les pressions à froid et à chaud, le ΔT effectif est calculé par essieu et par roue. Les séances récentes pèsent plus. Tant que tu as peu de séances, le résultat reste tiré vers la valeur de départ, et chaque roue vers la moyenne de son essieu. À partir de quatre séances avec la température de piste, la piste chaude ou froide est aussi prise en compte.</p>
+          <p>Sans données, le ΔT de départ est de 45 °C à l'avant et 35 °C à l'arrière (traction avant, avant plus chargé). Pour 30 psi à froid, cela donne environ +7 psi à l'avant et +5 psi à l'arrière. Ces valeurs sont cohérentes avec les hausses de 4 à 12 psi rapportées en piste. Remplace-les par tes propres séances dès que possible.</p>
+          <div class="tbx"><table>
+            <tr><th>Repère</th><th>Valeur rapportée</th></tr>
+            <tr><td>Hausse froid → chaud en piste</td><td>4 à 12 psi, souvent 6 à 8</td></tr>
+            <tr><td>Effet de la température extérieure</td><td>environ 1 psi par 10 °F (0,18 psi par °C)</td></tr>
+            <tr><td>Pneus performance route, chaud</td><td>33 à 39 psi</td></tr>
+            <tr><td>BMW M2, la plupart des pneus d'été</td><td>34 à 36 psi à chaud</td></tr>
+            <tr><td>Hoosier et pneus de course</td><td>30 à 32 psi à chaud</td></tr>
+            <tr><td>Pneus de course, plancher à froid</td><td>26 psi</td></tr>
+            <tr><td>Pluie</td><td>environ 6 à 8 psi de plus que d'habitude</td></tr>
+          </table></div>
+          <p>Pyromètre : mesure trois points par pneu dès l'arrivée aux stands (intérieur, milieu, extérieur). Si le milieu est plus chaud que la moyenne des bords, le pneu est trop gonflé. Si les bords sont plus chauds, il ne l'est pas assez. L'outil propose alors un palier de 1 psi (écart de plus de 3 °C) ou 2 psi (plus de 8 °C) sur ta cible à chaud, à retester à la sortie suivante. Ces seuils sont des réglages par défaut. Un écart intérieur/extérieur de plus de 17 °C (30 °F) pointe plutôt vers le carrossage ou le pincement que vers la pression.</p>
+          <p>Ce sont des points de départ. La meilleure pression à chaud dépend de ton pneu et de ta voiture : l'outil te propose celle de ta meilleure séance quand elle existe.</p>
+          <p>Sources :
+            <a href="https://www.performanceplustire.com/Blog/track-tire-pressure-management">Performance Plus Tire</a>,
+            <a href="https://hpacademy.com/courses/motorsport-wheel-alignment-fundamentals/tyre-pressure-cold-vs-hot-pressure">HP Academy</a>,
+            <a href="https://nasaspeed.news/tech/wheels-tires/setting-air-pressures-for-hpde/">NASA Speed</a>,
+            <a href="https://www.tirerack.com/tires/tests/confirming-optimal-track-tire-pressures-14-extreme-performance-competition-tires-tested-on-a-bmw-m2?ttid=357">Tire Rack</a>,
+            <a href="https://flowracers.com/?p=2843">Flow Racers</a>,
+            <a href="https://cluballiance.aaa.com/the-extra-mile/advice/car/how-temperature-changes-affect-your-tire-pressure">AAA</a>.</p>
+        </div>
+      </details>
+    </section>
+    <div class="tools2"><select id="rCar" aria-label="Filtrer par voiture"></select><button class="btn pri" data-act="addrace" type="button">Nouvelle course</button></div>
+    <div id="raceList"></div>
+  </section>
+
+  <section id="v-setups" hidden>
+    <h1>Setups</h1>
+    <p class="hint">Une fiche de réglages par voiture. Duplique-la pour partir d'une base connue, par exemple pour la pluie.</p>
+    <div class="tools2"><select id="sCar" aria-label="Filtrer par voiture"></select><button class="btn pri" data-act="addsetup" type="button">Nouveau setup</button></div>
+    <div id="setupList"></div>
+  </section>
+
+  <section id="v-labels" hidden>
+    <h1>Étiquettes</h1>
+    <p class="hint" id="lHint"></p>
+    <div class="lopts">
+      <div class="seg" role="group" aria-label="Type d'étiquette">
+        <button type="button" id="mParts" data-act="lmode" data-mode="parts">Une par pièce</button>
+        <button type="button" id="mLocs" data-act="lmode" data-mode="locs">Une par emplacement</button>
+      </div>
+      <select id="lCar" aria-label="Filtrer par voiture"></select>
+      <select id="lSize" aria-label="Taille des étiquettes">
+        <option value="s">Petite 50 × 25 mm</option>
+        <option value="m" selected>Moyenne 70 × 35 mm</option>
+        <option value="l">Grande 100 × 50 mm</option>
+      </select>
+    </div>
+    <div class="lopts">
+      <button class="btn sm" type="button" data-act="lall">Tout cocher</button>
+      <button class="btn sm" type="button" data-act="lnone">Tout décocher</button>
+      <span class="hint" id="lCount"></span>
+    </div>
+    <div class="llist" id="lList"></div>
+    <h2>Aperçu</h2>
+    <div class="prev" id="lPrev" style="margin-top:10px"></div>
+    <div class="acts">
+      <button class="btn pri" id="lDl" type="button">Télécharger les étiquettes</button>
+      <button class="btn" id="csvDl" type="button">Exporter l'inventaire (CSV)</button>
+    </div>
+    <p class="hint">Le fichier téléchargé s'ouvre dans ton navigateur. Imprime-le avec Cmd+P à l'échelle 100 %, puis découpe le long des pointillés.</p>
+    <details>
+      <summary>Réglages et sauvegarde</summary>
+      <div class="f"><label for="lBase">Adresse encodée dans les codes QR</label><input id="lBase" inputmode="url" autocomplete="off"></div>
+      <p class="hint" id="baseHint"></p>
+      <div class="acts">
+        <button class="btn" id="bkDl" type="button">Exporter une sauvegarde (JSON)</button>
+        <label class="btn" for="rFile" style="display:inline-flex;align-items:center">Restaurer une sauvegarde</label>
+        <input class="sr" type="file" id="rFile" accept=".json,application/json">
+      </div>
+      <p class="hint">La restauration remplace les fiches qui ont le même code et garde les autres. Les codes QR déjà imprimés restent valides.</p>
+      <div id="updBox" hidden>
+        <h3 class="updh">Mises à jour du site</h3>
+        <p class="hint" id="updInfo"></p>
+        <div class="f"><label for="updKey">Clé de mise à jour</label><input id="updKey" type="password" autocomplete="off" placeholder="Clé secrète du serveur"></div>
+        <div class="acts">
+          <button class="btn" id="updCheck" type="button">Chercher une mise à jour</button>
+          <button class="btn pri" id="updGo" type="button" hidden>Mettre à jour</button>
+          <button class="btn" id="updBack" type="button">Revenir à la version précédente</button>
+        </div>
+        <p class="hint" id="updMsg" role="status"></p>
+      </div>
+    </details>
+  </section>
+</main>
+</div>
+
+<div class="sheet" id="sheet" hidden></div>
+<div class="toast" id="toast" hidden><span id="toastMsg"></span></div>
+<datalist id="dl-sup"></datalist>
+<datalist id="dl-loc"></datalist>
+<datalist id="dl-track"></datalist>
+
+<script src="qrcode.js"></script>
+<script>
+(function(){
+"use strict";
+/* Adresse de la version hébergée dans Claude. Sur un serveur, l'adresse de la page est utilisée. */
+const ARTIFACT_URL="https://claude.ai/artifact/NJfGyBPGyxnV7jf6ewD3D3";
+const OLD_KEY="inventaire-voiture-course";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const strip=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"");
+const slug=s=>strip(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+const norm=s=>strip(s).toLowerCase();
+const byFr=(a,b)=>a.localeCompare(b,"fr");
+const nowIso=()=>new Date().toISOString();
+const r2=n=>Math.round(n*100)/100;
+const fmt=n=>(+n).toLocaleString("fr-CA",{maximumFractionDigits:2});
+const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)&&n>0?r2(n):0};
+
+/* Unités de stock */
+const UNITS={ch:{label:"ch.",name:"Chacun",step:1},boite:{label:"boîte",name:"Boîte",step:1},kg:{label:"kg",name:"Kilogramme (kg)",step:0.5},L:{label:"L",name:"Litre (L)",step:0.5}};
+const unitOf=p=>UNITS[p.unit]||UNITS.ch;
+
+let db=null,dl=null,mode="",cars=[],parts=[],races=[],setups=[],cfg={baseUrl:""};
+let fresh={cars:false,parts:false,races:false,setups:false},slow=false,dbErr=null;
+let view="parts",curCode="",locSlug="";
+let editing=null,delPart=null,delCar=null,delRace=null,delSetup=null,editCar=null,importHidden=false;
+let labMode="parts",labSize="m";
+const labSel={parts:new Set(),locs:new Set()};
+const pendingQty={},qtyTimers={};
+let carById={},partByCode={},raceById={},setupById={};
+
+/* ---------- stockage : deux adaptateurs, même interface ---------- */
+/* 1) Dans Claude : base de données de l'artifact.  2) Sur un serveur : API HTTP de server.js (dossier api/). */
+function httpDb(){
+  let rev=-1,state={cars:{},parts:{},races:{},setups:{},config:{}},loaded=false,fails=0,flagged=false;
+  const subs=[],meta={fromCache:false,hasPendingWrites:false};
+  async function api(method,path,body){
+    const r=await fetch("api/"+path,{method,cache:"no-store",headers:body!==undefined?{"Content-Type":"application/json"}:{},body:body!==undefined?JSON.stringify(body):undefined});
+    if(!r.ok){const e=new Error("http "+r.status);e.code=r.status===401?"not_granted":(r.status===413?"quota_exceeded":"unavailable");throw e}
+    return r.status===204?null:r.json();
+  }
+  const dsnap=(id,data)=>({id,exists:data!==undefined,data:()=>data,metadata:meta});
+  function deliver(s){
+    if(s.id===null){const docs=Object.keys(state[s.coll]).map(id=>dsnap(id,state[s.coll][id]));s.next({docs,size:docs.length,empty:!docs.length,metadata:meta})}
+    else s.next(dsnap(s.id,state[s.coll][s.id]));
+  }
+  const emit=()=>subs.forEach(deliver);
+  async function pull(force){
+    const d=await api("GET","data?rev="+(force?-1:rev));
+    if(d.unchanged)return;
+    rev=d.rev;state={cars:d.cars||{},parts:d.parts||{},races:d.races||{},setups:d.setups||{},config:d.config||{}};loaded=true;emit();
+  }
+  function sub(coll,id,next,err){
+    const s={coll,id,next,err};subs.push(s);
+    if(loaded)setTimeout(()=>deliver(s),0);
+    return()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1)};
+  }
+  const ref=(coll,id)=>({
+    set:async data=>{await api("PUT",coll+"/"+id,data);await pull(true)},
+    update:async data=>{await api("PATCH",coll+"/"+id,data);await pull(true)},
+    delete:async()=>{await api("DELETE",coll+"/"+id);await pull(true)},
+    onSnapshot:(next,err)=>sub(coll,id,next,err)
+  });
+  async function tick(){
+    if(document.hidden)return;
+    try{await pull(false);fails=0;if(flagged){flagged=false;emit()}}
+    catch(e){fails++;if(fails>=3&&!flagged){flagged=true;subs.forEach(s=>s.err&&s.err({code:e.code||"unavailable"}))}}
+  }
+  return{
+    async start(){await pull(true);setInterval(tick,4000);document.addEventListener("visibilitychange",tick)},
+    doc:path=>{const [c,i]=path.split("/");return ref(c,i)},
+    collection:c=>({
+      onSnapshot:(next,err)=>sub(c,null,next,err),
+      add:async data=>{const r=await api("POST",c,data);await pull(true);return{id:r.id}}
+    })
+  };
+}
+async function connect(){
+  if(window.claude&&typeof window.claude.use==="function"){
+    let d=null;try{d=await window.claude.use("db")}catch(e){}
+    if(d){mode="claude";return d}
+    return null;
+  }
+  try{const h=httpDb();await h.start();mode="server";return h}catch(e){return null}
+}
+const defaultBase=()=>mode==="server"?location.href.replace(/[#?].*$/,""):ARTIFACT_URL;
+const baseUrl=()=>(cfg.baseUrl||defaultBase()).replace(/#.*$/,"");
+const canDl=()=>!!dl||mode==="server";
+
+/* ---------- utilitaires ---------- */
+let toastT=null;
+function toast(m){$("toastMsg").textContent=m;$("toast").hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$("toast").hidden=true},3200)}
+function hue(id){let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))%360;return "hsl("+h+" 65% 48%)"}
+const CODE_ABC="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+function newCode(used){let c;do{c="";for(let i=0;i<6;i++)c+=CODE_ABC[Math.floor(Math.random()*CODE_ABC.length)]}while(partByCode[c]||(used&&used.has(c)));return c}
+const qrCache={};
+function qrSvg(text){
+  if(typeof qrcode!=="function")return "";
+  if(qrCache[text])return qrCache[text];
+  try{
+    const q=qrcode(0,"M");q.addData(text);q.make();
+    const n=q.getModuleCount(),m=2;let d="";
+    for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+="M"+(c+m)+" "+(r+m)+"h1v1h-1z";
+    const s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(n+2*m)+" "+(n+2*m)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';
+    return qrCache[text]=s;
+  }catch(e){return ""}
+}
+const partUrl=code=>baseUrl()+"#p-"+code;
+const locUrl=s=>baseUrl()+"#l-"+s;
+const qty=p=>pendingQty[p.code]!==undefined?pendingQty[p.code]:p.qty;
+function stockState(p){const q=qty(p);if(q<=0)return "out";if(p.min>0&&q<=p.min)return "low";return ""}
+function carChips(ids){return ids.filter(id=>carById[id]).map(id=>'<span class="chip"><i style="background:'+hue(id)+'"></i>'+esc(carById[id].name)+"</span>").join("")}
+function carNames(p){return p.carIds.filter(id=>carById[id]).map(id=>carById[id].name).join(", ")}
+function stepper(p){
+  const q=qty(p),s=stockState(p),u=unitOf(p);
+  return '<div class="step'+(s?" "+s:"")+'"><button type="button" data-act="qty" data-code="'+p.code+'" data-d="-'+u.step+'" aria-label="Retirer">−</button>'+
+    '<output aria-label="Quantité">'+fmt(q)+'</output><span class="u">'+u.label+'</span>'+
+    '<button type="button" data-act="qty" data-code="'+p.code+'" data-d="'+u.step+'" aria-label="Ajouter">+</button></div>';
+}
+function locations(){const m=new Map();parts.forEach(p=>{const s=slug(p.location);if(!s)return;if(!m.has(s))m.set(s,{slug:s,name:p.location.trim(),count:0});m.get(s).count++});return [...m.values()].sort((a,b)=>byFr(a.name,b.name))}
+function hay(p){return norm([p.title,p.code,p.ref,p.supplier,p.description,p.location,carNames(p)].join(" "))}
+
+/* ---------- routage par le hash ---------- */
+function route(){
+  const h=location.hash.slice(1);let m;
+  locSlug="";
+  if((m=/^p-([A-Za-z0-9]+)$/.exec(h))){view="detail";curCode=m[1].toUpperCase()}
+  else if((m=/^l-([a-z0-9-]+)$/.exec(h))){view="parts";locSlug=m[1]}
+  else if(h==="voitures")view="cars";
+  else if(h==="courses")view="races";
+  else if(h==="setups")view="setups";
+  else if(h==="etiquettes")view="labels";
+  else view="parts";
+  delPart=null;delCar=null;delRace=null;delSetup=null;closeForm();renderAll();
+  try{window.scrollTo(0,0)}catch(e){}
+}
+window.addEventListener("hashchange",route);
+
+/* ---------- affichage ---------- */
+function renderAll(){
+  carById={};cars.forEach(c=>carById[c.id]=c);
+  raceById={};races.forEach(r=>raceById[r.id]=r);
+  setupById={};setups.forEach(s=>setupById[s.id]=s);
+  partByCode={};parts.forEach(p=>partByCode[p.code]=p);
+  $("nParts").textContent=fresh.parts?parts.length:"";
+  $("nCars").textContent=fresh.cars?cars.length:"";
+  $("nRaces").textContent=fresh.races?races.length:"";
+  $("nSetups").textContent=fresh.setups?setups.length:"";
+  document.querySelectorAll(".tabs a").forEach(a=>{
+    const on=(a.dataset.tab==="parts"&&(view==="parts"||view==="detail"))||(a.dataset.tab==="cars"&&view==="cars")||(a.dataset.tab==="races"&&view==="races")||(a.dataset.tab==="setups"&&view==="setups")||(a.dataset.tab==="labels"&&view==="labels");
+    if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
+  });
+  $("dl-sup").innerHTML=[...new Set(parts.map(p=>p.supplier.trim()).filter(Boolean))].sort(byFr).map(s=>'<option value="'+esc(s)+'">').join("");
+  $("dl-loc").innerHTML=locations().map(l=>'<option value="'+esc(l.name)+'">').join("");
+  fillCarSelect($("fCar"),"Toutes les voitures",true);
+  fillCarSelect($("lCar"),"Toutes les voitures",false);
+  fillCarSelect($("rCar"),"Toutes les voitures",false);
+  fillCarSelect($("sCar"),"Toutes les voitures",false);
+  fillCarSelect($("cCar"),"Toutes les voitures",false);
+  $("dl-track").innerHTML=[...new Set(races.map(r=>r.track.trim()).filter(Boolean))].sort(byFr).map(s=>'<option value="'+esc(s)+'">').join("");
+  const st=$("status");let msg="";
+  if(!db&&dbErr)msg=window.claude?"Les données ne sont pas disponibles ici. Ouvre cette page depuis Claude, connecté à ton compte.":"Impossible de joindre le serveur de l'inventaire.";
+  else if(dbErr&&dbErr.code)msg=dbErr.code==="not_granted"?"Accès refusé. Recharge la page et entre le mot de passe.":"Connexion perdue ("+dbErr.code+"). Nouvelle tentative en cours.";
+  else if(slow&&!fresh.parts)msg="La connexion est lente. Les données affichées peuvent ne pas être à jour.";
+  st.hidden=!msg;st.textContent=msg;
+  $("v-parts").hidden=view!=="parts";$("v-detail").hidden=view!=="detail";
+  $("v-cars").hidden=view!=="cars";$("v-labels").hidden=view!=="labels";
+  $("v-races").hidden=view!=="races";$("v-setups").hidden=view!=="setups";
+  if(view==="parts")renderParts();
+  else if(view==="detail")renderDetail();
+  else if(view==="cars")renderCars();
+  else if(view==="races"){renderRaces();updateCalc()}
+  else if(view==="setups")renderSetups();
+  else renderLabels();
+}
+function fillCarSelect(sel,allLabel,withNone){
+  const cur=sel.value;
+  let h='<option value="">'+allLabel+"</option>";
+  if(withNone)h+='<option value="__none">Sans voiture</option>';
+  h+=cars.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+"</option>").join("");
+  if(sel.dataset.h!==h){sel.innerHTML=h;sel.dataset.h=h;if([...sel.options].some(o=>o.value===cur))sel.value=cur}
+}
+function partCard(p){
+  const meta=[],s=stockState(p),u=unitOf(p);
+  meta.push('<span class="code">'+p.code+"</span>");
+  if(p.ref)meta.push("<span>Réf. "+esc(p.ref)+"</span>");
+  if(p.supplier)meta.push("<span>"+esc(p.supplier)+"</span>");
+  if(p.location)meta.push("<span>Empl. "+esc(p.location)+"</span>");
+  if(p.min>0)meta.push("<span>Seuil "+fmt(p.min)+" "+u.label+"</span>");
+  return '<article class="part"><div style="min-width:0"><a class="ptitle" href="#p-'+p.code+'">'+esc(p.title)+"</a>"+
+    '<div class="meta">'+meta.join("")+"</div>"+(p.carIds.some(id=>carById[id])?'<div class="chips">'+carChips(p.carIds)+"</div>":"")+"</div>"+
+    '<div style="display:grid;gap:6px;justify-items:end">'+stepper(p)+(s==="out"?'<span class="pill">Rupture</span>':s==="low"?'<span class="pill low">Stock bas</span>':"")+"</div></article>";
+}
+function renderParts(){
+  const q=norm($("q").value),fc=$("fCar").value,fst=$("fStock").value;
+  const list=parts.filter(p=>{
+    if(locSlug&&slug(p.location)!==locSlug)return false;
+    if(fc==="__none"){if(p.carIds.some(id=>carById[id]))return false}
+    else if(fc&&!p.carIds.includes(fc))return false;
+    if(fst==="out"&&stockState(p)!=="out")return false;
+    if(fst==="low"&&!stockState(p))return false;
+    return !q||hay(p).includes(q);
+  });
+  const lb=$("locBanner");
+  if(locSlug){const l=locations().find(x=>x.slug===locSlug);lb.hidden=false;
+    lb.innerHTML="<span>Emplacement : <b>"+esc(l?l.name:locSlug)+'</b></span><a class="btn sm" href="#pieces" style="display:inline-flex;align-items:center;text-decoration:none">Tout voir</a>'}
+  else lb.hidden=true;
+  const lowN=parts.filter(p=>stockState(p)).length;
+  $("lowBanner").hidden=!(lowN&&fresh.parts&&!fst);
+  $("lowText").textContent=lowN+" pièce"+(lowN>1?"s":"")+" sous le seuil minimum ou en rupture.";
+  const old=oldData();
+  $("importBanner").hidden=!(old&&db&&fresh.parts&&!importHidden);
+  if(old)$("importText").textContent="Tu as "+old.length+" pièce(s) de l'ancienne version dans ce navigateur.";
+  const el=$("partList");
+  if(!fresh.parts&&!dbErr)el.innerHTML='<div class="empty">Chargement…</div>';
+  else if(!parts.length)el.innerHTML='<div class="empty">Aucune pièce pour l\'instant.<br>'+(cars.length?"":"Commence par ajouter tes voitures, puis crée ta première pièce.")+
+    '<br><a class="btn pri" href="#voitures" style="display:inline-flex;align-items:center;text-decoration:none" '+(cars.length?"hidden":"")+'>Ajouter une voiture</a></div>';
+  else if(!list.length)el.innerHTML='<div class="empty">Aucune pièce ne correspond.</div>';
+  else el.innerHTML=list.slice().sort((a,b)=>byFr(a.title,b.title)).map(partCard).join("");
+}
+function renderDetail(){
+  const el=$("v-detail"),p=partByCode[curCode];
+  if(!p){el.innerHTML='<a class="back" href="#pieces">← Pièces</a><div class="empty">'+(fresh.parts?"Aucune pièce avec le code <b class=\"code\">"+esc(curCode)+"</b>.":"Chargement…")+"</div>";return}
+  const url=partUrl(p.code),u=unitOf(p);
+  el.innerHTML='<a class="back" href="#pieces">← Pièces</a><article class="detail">'+
+    '<div class="dhead"><div style="min-width:0"><h1>'+esc(p.title)+'</h1><div class="meta"><span class="code">'+p.code+"</span>"+(p.ref?"<span>Réf. "+esc(p.ref)+"</span>":"")+"</div></div>"+stepper(p)+"</div>"+
+    '<dl class="facts"><dt>Voitures</dt><dd>'+(carChips(p.carIds)||'<span class="hint">Aucune</span>')+"</dd>"+
+    "<dt>Fournisseur</dt><dd>"+(esc(p.supplier)||'<span class="hint">—</span>')+"</dd>"+
+    "<dt>Emplacement</dt><dd>"+(p.location?'<a href="#l-'+slug(p.location)+'">'+esc(p.location)+"</a>":'<span class="hint">—</span>')+"</dd>"+
+    "<dt>Stock</dt><dd>"+fmt(qty(p))+" "+u.label+"</dd>"+
+    "<dt>Seuil minimum</dt><dd>"+(p.min>0?fmt(p.min)+" "+u.label:'<span class="hint">Aucun</span>')+"</dd></dl>"+
+    (p.description?'<div class="desc">'+esc(p.description)+"</div>":"")+
+    '<div class="qrbox"><div class="qr">'+qrSvg(url)+"</div><p>Code QR de cette pièce.<br>"+esc(url)+"</p></div>"+
+    '<div class="acts"><button class="btn" data-act="edit" data-code="'+p.code+'" type="button">Modifier</button>'+
+    '<button class="btn" data-act="label" data-code="'+p.code+'" type="button">Étiquette</button>'+
+    '<button class="btn danger" data-act="delpart" data-code="'+p.code+'" type="button">'+(delPart===p.code?"Confirmer la suppression":"Supprimer")+"</button></div></article>";
+}
+function renderCars(){
+  const el=$("carList");
+  if(!fresh.cars&&!dbErr){el.innerHTML='<div class="empty">Chargement…</div>';return}
+  if(!cars.length){el.innerHTML='<div class="empty">Aucune voiture. Ajoute la première ci-dessus.</div>';return}
+  el.innerHTML=cars.map(c=>{const n=parts.filter(p=>p.carIds.includes(c.id)).length;
+    return '<div class="car"><div style="min-width:0"><b><i style="background:'+hue(c.id)+'"></i>'+esc(c.name)+"</b><small>"+(c.note?esc(c.note)+" · ":"")+n+" pièce"+(n>1?"s":"")+"</small></div>"+
+    '<div style="display:flex;gap:6px"><button class="btn sm" data-act="editcar" data-id="'+c.id+'" type="button">Modifier</button>'+
+    '<button class="btn sm danger" data-act="delcar" data-id="'+c.id+'" type="button">'+(delCar===c.id?"Confirmer":"Supprimer")+"</button></div></div>"}).join("");
+}
+function labelItems(){
+  if(labMode==="parts"){
+    const fc=$("lCar").value;
+    return parts.filter(p=>!fc||p.carIds.includes(fc)).sort((a,b)=>byFr(a.title,b.title)).map(p=>({key:p.code,name:p.title,sub:p.code}));
+  }
+  return locations().map(l=>({key:l.slug,name:l.name,sub:l.count+" pièce"+(l.count>1?"s":"")}));
+}
+function labelHtml(key){
+  if(labMode==="parts"){
+    const p=partByCode[key];if(!p)return "";
+    return '<div class="lbl"><div class="lq">'+qrSvg(partUrl(p.code))+'</div><div class="lx"><div class="lt">'+esc(p.title)+'</div><div class="lk">'+p.code+"</div>"+
+      (carNames(p)?'<div class="ls">'+esc(carNames(p))+"</div>":"")+(p.location?'<div class="ls">Empl. '+esc(p.location)+"</div>":"")+"</div></div>";
+  }
+  const l=locations().find(x=>x.slug===key);if(!l)return "";
+  return '<div class="lbl"><div class="lq">'+qrSvg(locUrl(l.slug))+'</div><div class="lx"><div class="lt">'+esc(l.name)+'</div><div class="lk">EMPLACEMENT</div><div class="ls">'+l.count+" pièce"+(l.count>1?"s":"")+"</div></div></div>";
+}
+function selectedKeys(){const ex=labMode==="parts"?partByCode:Object.fromEntries(locations().map(l=>[l.slug,1]));return [...labSel[labMode]].filter(k=>ex[k])}
+function renderLabels(){
+  $("mParts").setAttribute("aria-pressed",labMode==="parts");$("mLocs").setAttribute("aria-pressed",labMode==="locs");
+  $("lCar").hidden=labMode!=="parts";
+  $("lHint").textContent=mode==="server"?"Chaque code QR ouvre la fiche de la pièce (ou la liste d'un emplacement) quand tu le scannes avec l'appareil photo de ton téléphone.":"Chaque code QR ouvre la fiche de la pièce (ou la liste d'un emplacement) quand tu le scannes avec ton téléphone connecté à Claude.";
+  $("baseHint").textContent=mode==="server"?"Par défaut, c'est l'adresse de ce serveur. Change-la seulement si tu l'ouvres sous un autre nom. Les étiquettes déjà imprimées gardent l'ancienne.":"Si tu prévois d'héberger l'application sur ton serveur, mets ici son adresse finale (https://…) avant d'imprimer. Les codes fonctionneront après le transfert. Les étiquettes déjà imprimées gardent l'ancienne adresse.";
+  if(document.activeElement!==$("lBase"))$("lBase").value=baseUrl();
+  const items=labelItems(),sel=labSel[labMode];
+  $("lList").innerHTML=items.length?items.map(i=>'<label class="lrow"><input type="checkbox" data-act="lsel" data-key="'+esc(i.key)+'"'+(sel.has(i.key)?" checked":"")+"><span>"+esc(i.name)+'</span><span class="code hint" style="flex:none">'+esc(i.sub)+"</span></label>").join(""):
+    '<div class="empty">'+(fresh.parts?(labMode==="parts"?"Aucune pièce à étiqueter.":"Aucun emplacement. Indique un emplacement sur tes pièces."):"Chargement…")+"</div>";
+  const keys=selectedKeys();
+  $("lCount").textContent=keys.length+" étiquette"+(keys.length>1?"s":"")+" sélectionnée"+(keys.length>1?"s":"");
+  $("lPrev").innerHTML=keys.length?'<div class="labgrid sz-'+labSize+'">'+keys.map(labelHtml).join("")+"</div>":'<span class="hint">Coche des éléments pour voir les étiquettes.</span>';
+  $("lDl").disabled=!keys.length||!canDl();$("csvDl").disabled=!parts.length||!canDl();$("bkDl").disabled=!db||!canDl();
+  $("lDl").title=canDl()?"":"Le téléchargement n'est pas disponible dans cette vue.";
+}
+
+/* ---------- formulaire de pièce ---------- */
+function openForm(code){
+  const p=code?partByCode[code]:null;editing=p?p.code:null;
+  const chosen=new Set(p?p.carIds:[]);
+  const carPick=cars.length?'<div class="pick">'+cars.map(c=>'<label><input type="checkbox" data-car="'+esc(c.id)+'"'+(chosen.has(c.id)?" checked":"")+"> "+esc(c.name)+"</label>").join("")+"</div>":
+    '<p class="hint" style="margin:0">Aucune voiture pour l\'instant. <a href="#voitures">Ajoute-en dans l\'onglet Voitures</a>.</p>';
+  const v=k=>p?esc(p[k]):"";
+  const unitOpts=Object.keys(UNITS).map(k=>'<option value="'+k+'"'+((p?p.unit:"ch")===k?" selected":"")+">"+UNITS[k].name+"</option>").join("");
+  $("sheet").innerHTML='<div class="sheetin"><h2>'+(p?"Modifier la pièce":"Nouvelle pièce")+"</h2><div class=\"grid\">"+
+    '<div class="f full"><label for="f-title">Titre *</label><input id="f-title" value="'+v("title")+'" autocomplete="off"></div>'+
+    '<div class="f"><label for="f-ref">Référence</label><input id="f-ref" value="'+v("ref")+'" autocomplete="off"></div>'+
+    '<div class="f"><label for="f-supplier">Fournisseur</label><input id="f-supplier" list="dl-sup" value="'+v("supplier")+'" autocomplete="off"></div>'+
+    '<div class="f full"><label for="f-desc">Description</label><textarea id="f-desc" rows="4">'+v("description")+"</textarea></div>"+
+    '<fieldset class="f full"><legend>Voitures compatibles</legend>'+carPick+"</fieldset>"+
+    '<div class="f full"><label for="f-loc">Emplacement</label><input id="f-loc" list="dl-loc" value="'+v("location")+'" placeholder="Bac 3, remorque…" autocomplete="off"></div>'+
+    '<div class="f"><label for="f-qty">Quantité en stock</label><input id="f-qty" type="number" min="0" step="any" inputmode="decimal" value="'+(p?p.qty:1)+'"></div>'+
+    '<div class="f"><label for="f-unit">Unité de stock</label><select id="f-unit">'+unitOpts+"</select></div>"+
+    '<div class="f"><label for="f-min">Seuil minimum</label><input id="f-min" type="number" min="0" step="any" inputmode="decimal" value="'+(p?p.min:0)+'"></div>'+
+    '<p class="hint" style="align-self:end;margin:0">Une alerte apparaît quand la quantité descend à ce niveau ou en dessous. Laisse 0 pour ne pas être alerté.</p></div>'+
+    '<div class="acts"><button class="btn pri" id="fSave" type="button">Enregistrer</button><button class="btn" id="fCancel" type="button">Annuler</button></div></div>';
+  $("sheet").hidden=false;$("f-title").focus();
+}
+function closeForm(){$("sheet").hidden=true;$("sheet").innerHTML="";editing=null}
+async function saveForm(){
+  const title=$("f-title").value.trim();
+  if(!title){$("f-title").focus();toast("Le titre est obligatoire.");return}
+  if(!db){toast("Enregistrement impossible ici.");return}
+  const unit=$("f-unit").value;
+  const data={title,ref:$("f-ref").value.trim(),supplier:$("f-supplier").value.trim(),description:$("f-desc").value.trim(),
+    carIds:[...document.querySelectorAll("[data-car]:checked")].map(i=>i.dataset.car),
+    location:$("f-loc").value.trim(),qty:num($("f-qty").value),unit:UNITS[unit]?unit:"ch",min:num($("f-min").value),updatedAt:nowIso()};
+  $("fSave").disabled=true;
+  try{
+    let code=editing;
+    if(code){await db.doc("parts/"+code).update(data)}
+    else{code=newCode();data.createdAt=data.updatedAt;await db.doc("parts/"+code).set(data)}
+    delete pendingQty[code];
+    closeForm();
+    if(location.hash.slice(1)==="p-"+code)route();else location.hash="p-"+code;
+  }catch(e){$("fSave").disabled=false;toast(e&&e.code==="quota_exceeded"?"Base de données pleine.":"Enregistrement impossible.")}
+}
+
+/* ---------- actions ---------- */
+function bumpQty(code,d){
+  const p=partByCode[code];if(!p||!db)return;
+  const cur=qty(p),nq=Math.max(0,r2(cur+d));if(nq===cur)return;
+  pendingQty[code]=nq;renderAll();
+  clearTimeout(qtyTimers[code]);
+  qtyTimers[code]=setTimeout(async()=>{
+    const v=pendingQty[code];
+    try{await db.doc("parts/"+code).update({qty:v,updatedAt:nowIso()})}catch(e){toast("Quantité non enregistrée.")}
+    if(pendingQty[code]===v)delete pendingQty[code];
+    renderAll();
+  },600);
+}
+async function removePart(code){
+  if(delPart!==code){delPart=code;renderAll();return}
+  try{await db.doc("parts/"+code).delete();delPart=null;location.hash="pieces";toast("Pièce supprimée.")}catch(e){toast("Suppression impossible.")}
+}
+async function saveCar(ev){
+  ev.preventDefault();
+  const name=$("carName").value.trim();if(!name){$("carName").focus();return}
+  if(!db){toast("Enregistrement impossible ici.");return}
+  const note=$("carNote").value.trim();
+  try{
+    if(editCar)await db.doc("cars/"+editCar).update({name,note});
+    else await db.collection("cars").add({name,note,createdAt:nowIso()});
+    resetCarForm();
+  }catch(e){toast("Enregistrement impossible.")}
+}
+function resetCarForm(){editCar=null;$("carName").value="";$("carNote").value="";$("carSave").textContent="Ajouter";$("carCancel").hidden=true}
+async function removeCar(id){
+  if(delCar!==id){delCar=id;renderAll();return}
+  try{
+    for(const p of parts.filter(x=>x.carIds.includes(id)))await db.doc("parts/"+p.code).update({carIds:p.carIds.filter(c=>c!==id)});
+    await db.doc("cars/"+id).delete();delCar=null;toast("Voiture supprimée.");
+  }catch(e){toast("Suppression impossible.")}
+}
+function oldData(){try{const r=localStorage.getItem(OLD_KEY);const a=r&&JSON.parse(r);return Array.isArray(a)&&a.length?a:null}catch(e){return null}}
+async function importOld(){
+  const old=oldData();if(!old||!db)return;
+  const used=new Set();$("importGo").disabled=true;
+  try{
+    for(const o of old){const code=newCode(used);used.add(code);
+      await db.doc("parts/"+code).set({title:String(o.name||"Sans titre"),ref:String(o.ref||""),supplier:"",description:String(o.notes||""),carIds:[],location:String(o.loc||""),qty:num(o.qty),unit:"ch",min:num(o.min),createdAt:nowIso(),updatedAt:nowIso()})}
+    try{localStorage.removeItem(OLD_KEY)}catch(e){}
+    toast(old.length+" pièce(s) importée(s).");
+  }catch(e){toast("Import interrompu.")}
+  $("importGo").disabled=false;renderAll();
+}
+
+/* ---------- courses et setups ---------- */
+const S=v=>String(v==null?"":v);
+
+/*MODEL-START*/
+const fnum=v=>{if(v==null||v==="")return null;const n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:null};
+const fstrict=v=>/^-?\d+([.,]\d+)?$/.test(String(v).trim());
+const p4=o=>{o=o&&typeof o==="object"?o:{};return{fl:fnum(o.fl),fr:fnum(o.fr),rl:fnum(o.rl),rr:fnum(o.rr)}};
+const PSI_ATM=14.7,KELVIN=273.15,DEF_DT={f:45,r:35},PRIOR=1;
+const CORNERS=[["fl","AVG"],["fr","AVD"],["rl","ARG"],["rr","ARD"]];
+const AXLES={f:["fl","fr"],r:["rl","rr"]};
+const axleOf=k=>k[0]==="f"?"f":"r";
+const toK=c=>c+KELVIN;
+const avg=a=>a.reduce((p,q)=>p+q,0)/a.length;
+/* ΔT effectif (°C) : de combien l'air du pneu a chauffé, d'après une paire froid/chaud et l'air ambiant */
+const dTfrom=(cold,hot,air)=>((hot+PSI_ATM)/(cold+PSI_ATM)-1)*toK(air);
+const coldFor=(hotT,air,dt)=>(hotT+PSI_ATM)*toK(air)/(toK(air)+dt)-PSI_ATM;
+const hotFrom=(cold,air,dt)=>(cold+PSI_ATM)*(toK(air)+dt)/toK(air)-PSI_ATM;
+function okP(c,h,air){
+  if(c==null||h==null||air==null||!(air>=-30&&air<=55)||!(c>=5&&c<=70)||!(h>=5&&h<=90)||!(h>c))return false;
+  const d=dTfrom(c,h,air);return d>=5&&d<=120;
+}
+/* une séance = {air, trk, c:{fl,fr,rl,rr → ΔT}} ; `list` est trié de la plus récente à la plus ancienne */
+function samples(list){
+  const out=[];
+  list.forEach(r=>{
+    if(r.airT==null)return;
+    const s={air:r.airT,trk:r.trackT,c:{}};
+    CORNERS.forEach(([k])=>{if(okP(r.cold[k],r.hotp[k],r.airT))s.c[k]=dTfrom(r.cold[k],r.hotp[k],r.airT)});
+    if(Object.keys(s.c).length)out.push(s);
+  });
+  return out;
+}
+/* moyenne pondérée (poids 0,75^i, 8 séances au plus) et écart-type */
+function wstat(v){
+  v=v.slice(0,8);if(!v.length)return{n:0,m:0,sd:null};
+  let sw=0,sm=0;v.forEach((x,i)=>{const w=Math.pow(.75,i);sw+=w;sm+=w*x});
+  const m=sm/sw;let sv=0;v.forEach((x,i)=>{sv+=Math.pow(.75,i)*(x-m)*(x-m)});
+  return{n:v.length,m,sd:v.length>1?Math.sqrt(sv/sw*v.length/(v.length-1)):null};
+}
+function predict(S,corner,trk){
+  const ax=axleOf(corner),ks=AXLES[ax];
+  const axs=S.map(s=>{const a=ks.map(x=>s.c[x]).filter(x=>x!=null);return a.length?{v:avg(a),trk:s.trk}:null}).filter(Boolean);
+  const A=wstat(axs.map(x=>x.v));
+  let base=A.n?A.m:DEF_DT[ax],usedTrk=false;
+  if(trk!=null&&A.n>=4){
+    const pr=axs.filter(x=>x.trk!=null).slice(0,8);
+    if(pr.length>=4){
+      const mt=avg(pr.map(x=>x.trk)),mv=avg(pr.map(x=>x.v));
+      let sxx=0,sxy=0;pr.forEach(x=>{sxx+=(x.trk-mt)*(x.trk-mt);sxy+=(x.trk-mt)*(x.v-mv)});
+      if(sxx/pr.length>=4){
+        const sl=Math.max(0,Math.min(1.2,sxy/sxx));
+        base=mv+Math.max(-15,Math.min(15,sl*(trk-mt)));usedTrk=true;
+      }
+    }
+  }
+  base=(A.n*base+PRIOR*DEF_DT[ax])/(A.n+PRIOR);
+  const offs=S.map(s=>{if(s.c[corner]==null)return null;const a=ks.map(x=>s.c[x]).filter(x=>x!=null);return s.c[corner]-avg(a)}).filter(x=>x!=null);
+  const O=wstat(offs),off=O.n?O.n/(O.n+2)*O.m:0;
+  return{dt:base+off,n:A.n,sd:A.sd,usedTrk};
+}
+function confOf(n,sd){
+  if(!n)return{k:"def",t:"Estimation de départ"};
+  const s=n+" séance"+(n>1?"s":"");
+  if(n<3)return{k:"low",t:"Confiance faible · "+s};
+  return sd!=null&&sd<=8?{k:"ok",t:"Bonne confiance · "+s}:{k:"mid",t:"Confiance moyenne · "+s};
+}
+/* "1:32.450", "1:32,4" ou "92.4" → secondes */
+function parseLap(s){const m=/^\s*(?:(\d+):)?(\d+(?:[.,]\d+)?)\s*$/.exec(String(s||""));if(!m)return null;const t=(m[1]?+m[1]*60:0)+parseFloat(m[2].replace(",","."));return t>0?t:null}
+/* pyromètre : 3 points par pneu (intérieur, milieu, extérieur), ramenés en °C */
+const PY_BAND=3,PY_STRONG=8,PY_CAMBER=17;
+const pyroC=(v,u)=>v==null?null:(u==="F"?(v-32)/1.8:v);
+const p3=(o,u)=>{o=o&&typeof o==="object"?o:{};return{i:pyroC(fnum(o.i),u),m:pyroC(fnum(o.m),u),o:pyroC(fnum(o.o),u)}};
+const pyr=x=>{const u=x.pyroU==="F"?"F":"C",o=x.pyro&&typeof x.pyro==="object"?x.pyro:{};return{fl:p3(o.fl,u),fr:p3(o.fr,u),rl:p3(o.rl,u),rr:p3(o.rr,u)}};
+/* d = milieu moins moyenne des bords ; io = intérieur moins extérieur */
+function pyroTire(t){if(!t||t.i==null||t.m==null||t.o==null)return null;return{d:t.m-(t.i+t.o)/2,io:t.i-t.o}}
+/* milieu plus chaud que les bords : trop gonflé (baisser) ; bords plus chauds : pas assez (monter) ; par paliers de 1 à 2 psi */
+function pyroStep(d){
+  if(d>PY_STRONG)return{step:-2,k:"high"};if(d>PY_BAND)return{step:-1,k:"high"};
+  if(d<-PY_STRONG)return{step:2,k:"low"};if(d<-PY_BAND)return{step:1,k:"low"};
+  return{step:0,k:"ok"};
+}
+function pyroAxle(py,ax){
+  const ds=AXLES[ax].map(k=>pyroTire(py[k])).filter(Boolean).map(x=>x.d);
+  if(!ds.length)return null;const d=avg(ds);return Object.assign({d,n:ds.length},pyroStep(d));
+}
+/*MODEL-END*/
+const KINDS={course:"Course",essais:"Essais libres",quali:"Qualifications",piste:"Journée sur piste"};
+const SETUP_GROUPS=[
+  ["Pneus",[["tire","Pneu / gomme"],["pfl","Pression à froid AVG (psi)"],["pfr","Pression à froid AVD (psi)"],["prl","Pression à froid ARG (psi)"],["prr","Pression à froid ARD (psi)"]]],
+  ["Géométrie",[["camf","Carrossage AV (°)"],["camr","Carrossage AR (°)"],["toef","Pincement AV"],["toer","Pincement AR"],["cast","Chasse (°)"]]],
+  ["Hauteur de caisse",[["rhf","Avant (mm)"],["rhr","Arrière (mm)"]]],
+  ["Ressorts et barres",[["spf","Ressorts AV"],["spr","Ressorts AR"],["swf","Barre stabilisatrice AV"],["swr","Barre stabilisatrice AR"]]],
+  ["Amortisseurs",[["dcf","Compression AV (clics)"],["drf","Détente AV (clics)"],["dcr","Compression AR (clics)"],["drr","Détente AR (clics)"]]],
+  ["Transmission",[["fd","Rapport final"],["gears","Rapports de boîte"],["diff","Différentiel"]]],
+  ["Freins",[["bias","Répartition avant (%)"],["padf","Plaquettes AV"],["padr","Plaquettes AR"]]],
+  ["Aéro et poids",[["wing","Aileron (angle)"],["split","Splitter"],["fuel","Essence (L)"],["weight","Poids avec pilote"]]]
+];
+const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function fmtDate(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");if(!m)return "Sans date";return new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString("fr-CA",{weekday:"short",day:"numeric",month:"long",year:"numeric"})}
+const carChip=id=>carById[id]?'<span class="chip"><i style="background:'+hue(id)+'"></i>'+esc(carById[id].name)+"</span>":"";
+const row=(l,v)=>v?"<dt>"+esc(l)+"</dt><dd>"+esc(v)+"</dd>":"";
+const btn=(act,id,label,cls)=>'<button class="btn sm'+(cls?" "+cls:"")+'" data-act="'+act+'" data-id="'+esc(id)+'" type="button">'+label+"</button>";
+
+
+/* ---------- calculateur de pression ---------- */
+const fp=(x,d=1)=>Number(x).toLocaleString("fr-CA",{minimumFractionDigits:d,maximumFractionDigits:d});
+const CALC_KEY="inv-calc";
+let calcSug=null,calcCarWanted=null,calcInit=false;
+try{
+  const o=JSON.parse(localStorage.getItem(CALC_KEY)||"null");
+  if(o&&typeof o==="object"){
+    if(typeof o.car==="string")calcCarWanted=o.car;
+    if(typeof o.track==="string")$("cTrack").value=o.track.slice(0,80);
+    if(typeof o.tf==="string"&&fnum(o.tf)!=null)$("cTf").value=o.tf.slice(0,6);
+    if(typeof o.tr==="string"&&fnum(o.tr)!=null)$("cTr").value=o.tr.slice(0,6);
+  }
+}catch(e){}
+function saveCalcPrefs(){try{localStorage.setItem(CALC_KEY,JSON.stringify({car:$("cCar").value,track:$("cTrack").value,tf:$("cTf").value,tr:$("cTr").value}))}catch(e){}}
+function bestSug(list,trackLow){
+  let best=null;
+  list.forEach(r=>{
+    const t=parseLap(r.best);if(t==null)return;
+    if(trackLow&&r.track.trim().toLowerCase()!==trackLow)return;
+    const f=AXLES.f.map(k=>r.hotp[k]).filter(x=>x!=null),b=AXLES.r.map(k=>r.hotp[k]).filter(x=>x!=null);
+    if(!f.length&&!b.length)return;
+    if(!best||t<best.t)best={t,best:r.best,track:r.track,f:f.length?avg(f):null,r:b.length?avg(b):null};
+  });
+  return best;
+}
+function updateCalc(){
+  if(view!=="races")return;
+  if(fresh.cars&&!calcInit){
+    calcInit=true;
+    if(calcCarWanted&&carById[calcCarWanted])$("cCar").value=calcCarWanted;
+    else if(cars.length===1)$("cCar").value=cars[0].id;
+  }
+  const out=$("calcOut"),fix=$("calcFix"),sugEl=$("calcSug");
+  const car=$("cCar").value,trackLow=$("cTrack").value.trim().toLowerCase();
+  const air=fnum($("cAir").value),trk=fnum($("cTrk").value),tf=fnum($("cTf").value),tr=fnum($("cTr").value);
+  const list=races.filter(r=>!car||r.carId===car).sort((a,b)=>b.date.localeCompare(a.date));
+  const S=samples(list);
+  calcSug=bestSug(list,trackLow);
+  const diff=calcSug&&((calcSug.f!=null&&(tf==null||Math.abs(calcSug.f-tf)>.05))||(calcSug.r!=null&&(tr==null||Math.abs(calcSug.r-tr)>.05)));
+  sugEl.innerHTML=diff?'<div class="sug"><span>Ta meilleure séance'+(trackLow?" à ce circuit":"")+" ("+esc(calcSug.best)+") : chaud "+(calcSug.f!=null?"AV "+fp(calcSug.f):"")+(calcSug.f!=null&&calcSug.r!=null?" · ":"")+(calcSug.r!=null?"AR "+fp(calcSug.r):"")+' psi.</span><button class="btn sm" data-act="calcsug" type="button">Utiliser</button></div>':"";
+  const pyEl=$("calcPyro");
+  const pr=list.filter(r=>CORNERS.some(([k])=>pyroTire(r.pyro[k])));
+  const prs=(trackLow&&pr.find(r=>r.track.trim().toLowerCase()===trackLow))||pr[0];
+  if(!prs)pyEl.innerHTML="";
+  else{
+    const rows=["f","r"].map(a=>{
+      const y=pyroAxle(prs.pyro,a);if(!y)return "";
+      const hs=AXLES[a].map(k=>prs.hotp[k]).filter(x=>x!=null),from=hs.length?avg(hs):(a==="f"?tf:tr);
+      const verdict=y.k==="ok"?"bien réparti":(y.k==="high"?"centre trop chaud, pneu trop gonflé":"bords trop chauds, pneu pas assez gonflé");
+      let act="";
+      if(y.step!==0&&from!=null){const nv=Math.round((from+y.step)*2)/2;act=" Cible à chaud suggérée : "+fp(nv)+" psi ("+(y.step>0?"+":"−")+Math.abs(y.step)+') <button class="btn sm" data-act="pyroapply" data-ax="'+a+'" data-val="'+nv+'" type="button">Appliquer</button>'}
+      return '<div class="axl"><b>'+(a==="f"?"Avant":"Arrière")+"</b> · milieu "+(Math.round(y.d)>=0?"+":"−")+fp(Math.abs(y.d),0)+" °C par rapport aux bords : "+verdict+"."+act+"</div>";
+    }).join("");
+    const cam=CORNERS.map(([k,l])=>{const t=pyroTire(prs.pyro[k]);return t&&Math.abs(t.io)>PY_CAMBER?l+" ("+(t.io>0?"intérieur":"extérieur")+" plus chaud de "+fp(Math.abs(t.io),0)+" °C)":""}).filter(Boolean);
+    pyEl.innerHTML='<div class="sug" style="display:block"><b>Pyromètre de la dernière séance</b> ('+esc(fmtDate(prs.date))+(prs.track?", "+esc(prs.track):"")+")"+rows+
+      (cam.length?'<div class="axl">Gros écart intérieur/extérieur : '+esc(cam.join(", "))+". Regarde plutôt le carrossage et le pincement que la pression.</div>":"")+"</div>";
+  }
+  const okT=x=>x!=null&&x>=15&&x<=60;
+  if(air==null||!okT(tf)||!okT(tr)||air<-30||air>55){
+    out.innerHTML='<p class="hint">'+(air!=null&&(air<-30||air>55)?"La température de l'air semble hors limites.":(air!=null?"Les pressions à chaud visées doivent se situer entre 15 et 60 psi.":"Entre la température de l'air pour obtenir le résultat."))+"</p>";
+    fix.innerHTML="";return;
+  }
+  const res=CORNERS.map(([k,l])=>{
+    const p=predict(S,k,trk),hot=axleOf(k)==="f"?tf:tr,cold=coldFor(hot,air,p.dt);
+    return{k,l,hot,cold,rise:hot-cold,dt:p.dt,n:p.n,sd:p.sd,usedTrk:p.usedTrk};
+  });
+  const tiles=res.map(x=>'<div class="tire"><small>'+x.l+"</small><b>"+fp(x.cold)+"</b><em>chaud visé "+fp(x.hot)+" · +"+fp(x.rise)+"</em></div>").join("");
+  const axl=["f","r"].map(a=>{
+    const rs=res.filter(x=>axleOf(x.k)===a),c=confOf(rs[0].n,rs[0].sd);
+    const sd=rs[0].n>1&&rs[0].sd!=null?rs[0].sd:(rs[0].n?10:12);
+    const unc=Math.max(.5,Math.round(sd*(rs[0].cold+PSI_ATM)/(toK(air)+rs[0].dt)*2)/2);
+    return '<div class="axl"><b>'+(a==="f"?"Avant":"Arrière")+"</b> · ΔT effectif "+fp(avg(rs.map(x=>x.dt)),0)+" °C · ± "+fp(unc)+' psi<span class="badge '+c.k+'">'+esc(c.t)+"</span>"+(rs[0].usedTrk?'<span class="badge">Piste prise en compte</span>':"")+"</div>";
+  }).join("");
+  const low=res.some(x=>x.cold<26);
+  out.innerHTML='<div class="tires">'+tiles+"</div>"+axl+
+    (low?'<p class="warnp">Une pression à froid sous 26 psi est risquée pour des pneus de course (déformation de l\'épaulement). Vérifie ta cible à chaud.</p>':"")+
+    (!S.length?'<p class="hint">Aucune séance avec pressions à froid et à chaud pour l\'instant : le résultat vient des valeurs typiques rapportées en piste. Enregistre une course avec l\'air, les pressions à froid et à chaud pour personnaliser le calcul.</p>':"")+
+    '<div class="acts"><button class="btn sm" data-act="calcrace" type="button">Créer une course avec ces pressions</button></div>';
+  const rd=CORNERS.map(([k,l])=>({l,v:fnum($("cH-"+k).value),t:axleOf(k)==="f"?tf:tr})).filter(x=>x.v!=null&&x.t!=null);
+  fix.innerHTML=rd.length?'<dl class="facts">'+rd.map(x=>{const d=x.v-x.t;return "<dt>"+x.l+"</dt><dd>"+fp(x.v)+" → "+(Math.abs(d)<.3?"dans la cible":(d>0?"purger "+fp(d)+" psi":"ajouter "+fp(-d)+" psi"))+" (cible "+fp(x.t)+")</dd>"}).join("")+"</dl>":"";
+}
+
+function renderRaces(){
+  const el=$("raceList"),fc=$("rCar").value;
+  if(!fresh.races&&!dbErr){el.innerHTML='<div class="empty">Chargement…</div>';return}
+  if(!races.length){el.innerHTML='<div class="empty">Aucune course pour l\'instant.<br>Ajoute ta première sortie pour garder ses résultats et son setup.</div>';return}
+  const list=races.filter(r=>!fc||r.carId===fc).sort((a,b)=>b.date.localeCompare(a.date)||byFr(a.name,b.name));
+  if(!list.length){el.innerHTML='<div class="empty">Aucune course pour cette voiture.</div>';return}
+  el.innerHTML=list.map(r=>{
+    const s=setupById[r.setupId];
+    const f4=o=>CORNERS.filter(([k])=>o[k]!=null).map(([k,l])=>l+" "+fp(o[k])).join(" · ");
+    const temps=[r.airT!=null?"air "+fp(r.airT)+" °C":"",r.trackT!=null?"piste "+fp(r.trackT)+" °C":""].filter(Boolean).join(" · ");
+    const rise=["f","r"].map(a=>{const d=AXLES[a].filter(k=>r.cold[k]!=null&&r.hotp[k]!=null).map(k=>r.hotp[k]-r.cold[k]);return d.length?(a==="f"?"AV":"AR")+" "+(avg(d)>=0?"+":"")+fp(avg(d)):""}).filter(Boolean).join(" · ");
+    const pyTxt=CORNERS.filter(([k])=>pyroTire(r.pyro[k])).map(([k,l])=>l+" "+[r.pyro[k].i,r.pyro[k].m,r.pyro[k].o].map(x=>fp(x,0)).join("/")).join(" · ");
+    const pyV=["f","r"].map(a=>{const y=pyroAxle(r.pyro,a);return y?(a==="f"?"AV":"AR")+" "+(y.k==="ok"?"bien réparti":y.k==="high"?"centre trop chaud (+"+fp(y.d,0)+" °C)":"bords trop chauds ("+fp(y.d,0)+" °C)"):""}).filter(Boolean).join(" · ");
+    const facts=row("Conditions",r.cond)+row("Températures",temps)+row("À froid (psi)",f4(r.cold))+row("À chaud (psi)",f4(r.hotp)||r.hot)+row("Montée (psi)",rise)+row("Pyro (°C)",pyTxt)+row("Bilan pyro",pyV)+row("Position",r.pos)+row("Meilleur tour",r.best)+row("Tours",r.laps);
+    const feeds=samples([r]).length>0;
+    return '<article class="ecard"><div class="etitle">'+esc(r.name||r.track||"Sans titre")+'</div><div class="meta"><span>'+esc(fmtDate(r.date))+"</span><span>"+KINDS[r.kind]+"</span>"+(r.name&&r.track?"<span>"+esc(r.track)+"</span>":"")+"</div>"+
+      '<div class="chips">'+carChip(r.carId)+(s?'<span class="chip">Setup : '+esc(s.name)+"</span>":"")+(feeds?'<span class="chip">Alimente le calcul des pressions</span>':"")+"</div>"+
+      (facts?'<dl class="facts">'+facts+"</dl>":"")+(r.notes?'<div class="etxt">'+esc(r.notes)+"</div>":"")+
+      '<div class="acts">'+btn("editrace",r.id,"Modifier")+btn("delrace",r.id,delRace===r.id?"Confirmer la suppression":"Supprimer","danger")+"</div></article>";
+  }).join("");
+}
+function renderSetups(){
+  const el=$("setupList"),fc=$("sCar").value;
+  if(!fresh.setups&&!dbErr){el.innerHTML='<div class="empty">Chargement…</div>';return}
+  if(!setups.length){el.innerHTML='<div class="empty">Aucun setup pour l\'instant.<br>Crée la fiche de réglages de ta voiture pour garder une référence.</div>';return}
+  const list=setups.filter(s=>!fc||s.carId===fc).sort((a,b)=>byFr(a.name,b.name));
+  if(!list.length){el.innerHTML='<div class="empty">Aucun setup pour cette voiture.</div>';return}
+  el.innerHTML=list.map(s=>{
+    const used=races.filter(r=>r.setupId===s.id).length;
+    const pr=[["AVG","pfl"],["AVD","pfr"],["ARG","prl"],["ARD","prr"]].filter(x=>s.v[x[1]]).map(x=>x[0]+" "+esc(s.v[x[1]])).join(" · ");
+    const groups=SETUP_GROUPS.map(g=>{const rows=g[1].map(f=>row(f[1],s.v[f[0]])).join("");return rows?'<div class="sgrp"><h3>'+g[0]+'</h3><dl class="facts">'+rows+"</dl></div>":""}).join("");
+    return '<article class="ecard"><div class="etitle">'+esc(s.name||"Sans nom")+'</div><div class="meta"><span>Utilisé dans '+used+" course"+(used>1?"s":"")+"</span>"+(pr?"<span>Pressions à froid "+pr+" psi</span>":"")+"</div>"+
+      '<div class="chips">'+carChip(s.carId)+"</div>"+
+      (groups?"<details><summary>Voir tous les réglages</summary>"+groups+"</details>":"")+(s.notes?'<div class="etxt">'+esc(s.notes)+"</div>":"")+
+      '<div class="acts">'+btn("editsetup",s.id,"Modifier")+btn("dupsetup",s.id,"Dupliquer")+btn("delsetup",s.id,delSetup===s.id?"Confirmer la suppression":"Supprimer","danger")+"</div></article>";
+  }).join("");
+}
+const carOpts=sel=>'<option value="">Aucune</option>'+cars.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===sel?" selected":"")+">"+esc(c.name)+"</option>").join("");
+function openRaceForm(id,pre){
+  const r=id?raceById[id]:null;editing=r?r.id:null;
+  pre=pre||{};
+  const v=k=>r?esc(r[k]):(pre[k]!=null?esc(pre[k]):"");
+  const nv=x=>x==null?"":esc(String(x));
+  const pc=(grp,k)=>r?r[grp][k]:(pre[grp]?pre[grp][k]:null);
+  const pin=(pfx,grp)=>'<div class="p4">'+CORNERS.map(([k,l])=>'<div class="f"><label for="r-'+pfx+'-'+k+'">'+l+'</label><input id="r-'+pfx+'-'+k+'" inputmode="decimal" value="'+nv(pc(grp,k))+'" autocomplete="off"></div>').join("")+"</div>";
+  const rp=r&&r.raw.pyro&&typeof r.raw.pyro==="object"?r.raw.pyro:{},pu=r&&r.raw.pyroU==="F"?"F":"C";
+  const pyv=(k,s)=>rp[k]&&rp[k][s]!=null?rp[k][s]:"";
+  const hasPy=CORNERS.some(([k])=>["i","m","o"].some(s=>pyv(k,s)!==""));
+  const pyBlock='<details class="f full" open><summary>Pyromètre (3 points par pneu)</summary>'+
+    '<div class="f" style="margin-top:10px"><label for="r-pu">Unité de l\'appareil</label><select id="r-pu"><option value="C"'+(pu==="C"?" selected":"")+'>°C</option><option value="F"'+(pu==="F"?" selected":"")+'>°F</option></select></div>'+
+    CORNERS.map(([k,l])=>'<fieldset class="f" style="margin-top:10px"><legend>'+l+'</legend><div class="p3">'+[["i","Intérieur"],["m","Milieu"],["o","Extérieur"]].map(([s,t])=>'<div class="f"><label for="r-y-'+k+s+'">'+t+'</label><input id="r-y-'+k+s+'" inputmode="decimal" value="'+nv(pyv(k,s))+'" autocomplete="off"></div>').join("")+"</div></fieldset>").join("")+
+    '<p class="hint">Mesure dès l\'arrivée aux stands. « Intérieur » est le côté de la voiture. Le calculateur s\'en sert pour ajuster ta cible à chaud.</p></details>';
+  const kindOpts=Object.keys(KINDS).map(k=>'<option value="'+k+'"'+((r?r.kind:"course")===k?" selected":"")+">"+KINDS[k]+"</option>").join("");
+  const setupOpts='<option value="">Aucun</option>'+setups.slice().sort((a,b)=>byFr(a.name,b.name)).map(s=>'<option value="'+esc(s.id)+'"'+(r&&s.id===r.setupId?" selected":"")+">"+esc(s.name)+(carById[s.carId]?" ("+esc(carById[s.carId].name)+")":"")+"</option>").join("");
+  $("sheet").innerHTML='<div class="sheetin"><h2>'+(r?"Modifier la course":"Nouvelle course")+'</h2><div class="grid">'+
+    '<div class="f full"><label for="r-name">Événement</label><input id="r-name" value="'+v("name")+'" placeholder="Ronde 3, journée de club…" autocomplete="off"></div>'+
+    '<div class="f"><label for="r-track">Circuit</label><input id="r-track" list="dl-track" value="'+v("track")+'" autocomplete="off"></div>'+
+    '<div class="f"><label for="r-date">Date</label><input id="r-date" type="date" value="'+(r?esc(r.date):todayStr())+'"></div>'+
+    '<div class="f"><label for="r-kind">Type</label><select id="r-kind">'+kindOpts+"</select></div>"+
+    '<div class="f"><label for="r-car">Voiture</label><select id="r-car">'+carOpts(r?r.carId:(pre.carId||""))+"</select></div>"+
+    '<div class="f full"><label for="r-setup">Setup utilisé</label><select id="r-setup">'+setupOpts+"</select></div>"+
+    '<div class="f full"><label for="r-cond">Conditions</label><input id="r-cond" value="'+v("cond")+'" placeholder="Sec, 22 °C, piste 35 °C" autocomplete="off"></div>'+
+    '<div class="f"><label for="r-pos">Position</label><input id="r-pos" value="'+v("pos")+'" placeholder="3e sur 14" autocomplete="off"></div>'+
+    '<div class="f"><label for="r-best">Meilleur tour</label><input id="r-best" value="'+v("best")+'" placeholder="1:32.450" autocomplete="off"></div>'+
+    '<div class="f"><label for="r-laps">Nombre de tours</label><input id="r-laps" value="'+v("laps")+'" inputmode="numeric" autocomplete="off"></div>'+
+    '<h3 class="gh">Températures et pressions</h3>'+
+    '<div class="f"><label for="r-air">Air (°C)</label><input id="r-air" inputmode="decimal" value="'+nv(r?r.airT:pre.airT)+'" placeholder="22" autocomplete="off"></div>'+
+    '<div class="f"><label for="r-trk">Piste (°C)</label><input id="r-trk" inputmode="decimal" value="'+nv(r?r.trackT:pre.trackT)+'" placeholder="35" autocomplete="off"></div>'+
+    '<fieldset class="f full"><legend>Pressions à froid (psi), avant la sortie</legend>'+pin("c","cold")+"</fieldset>"+
+    '<fieldset class="f full"><legend>Pressions à chaud (psi), dès l\'arrivée aux stands</legend>'+pin("h","hotp")+"</fieldset>"+
+    pyBlock+
+    '<p class="hint full">Avec l\'air, le froid et le chaud, la course alimente le calculateur de pression.</p>'+
+    '<div class="f full"><label for="r-notes">Bilan et changements pour la prochaine fois</label><textarea id="r-notes" rows="5">'+v("notes")+"</textarea></div></div>"+
+    '<div class="acts"><button class="btn pri" id="rSave" type="button">Enregistrer</button><button class="btn" id="fCancel" type="button">Annuler</button></div></div>';
+  $("sheet").hidden=false;$("r-name").focus();
+}
+async function saveRace(){
+  if(!db){toast("Enregistrement impossible ici.");return}
+  const g=i=>$(i).value.trim();
+  const numIds=["r-air","r-trk"].concat(CORNERS.map(([k])=>"r-c-"+k),CORNERS.map(([k])=>"r-h-"+k));
+  for(const id of numIds){const t=g(id);if(t&&!fstrict(t)){$(id).focus();toast("Entre un nombre valide (ex. 34 ou 34,5).");return}}
+  const rg=(a,b)=>{for(const id of a){const t=g(id);if(t){const n=fnum(t);if(n<b[0]||n>b[1]){$(id).focus();toast("Valeur hors limites ("+b[0]+" à "+b[1]+").");return false}}}return true};
+  if(!rg(["r-air","r-trk"],[-40,80])||!rg(numIds.slice(2),[0,100]))return;
+  const pyIds=[];CORNERS.forEach(([k])=>["i","m","o"].forEach(s=>pyIds.push("r-y-"+k+s)));
+  for(const id of pyIds){const t=g(id);if(t){if(!fstrict(t)){$(id).focus();toast("Entre un nombre valide (ex. 78 ou 78,5).");return}const n=fnum(t);if(n<-20||n>600){$(id).focus();toast("Température hors limites.");return}}}
+  const PY=()=>{const o={};CORNERS.forEach(([k])=>{o[k]={};["i","m","o"].forEach(s=>{o[k][s]=fnum(g("r-y-"+k+s))})});return o};
+  const P=pfx=>{const o={};CORNERS.forEach(([k])=>{o[k]=fnum(g("r-"+pfx+"-"+k))});return o};
+  const data={name:g("r-name"),track:g("r-track"),date:$("r-date").value,kind:$("r-kind").value,carId:$("r-car").value,setupId:$("r-setup").value,
+    cond:g("r-cond"),pos:g("r-pos"),best:g("r-best"),laps:g("r-laps"),airT:fnum(g("r-air")),trackT:fnum(g("r-trk")),cold:P("c"),hotp:P("h"),pyro:PY(),pyroU:$("r-pu").value==="F"?"F":"C",notes:g("r-notes"),updatedAt:nowIso()};
+  if(!data.name&&!data.track){$("r-name").focus();toast("Indique un événement ou un circuit.");return}
+  $("rSave").disabled=true;
+  try{
+    if(editing)await db.doc("races/"+editing).update(data);
+    else{data.createdAt=data.updatedAt;await db.collection("races").add(data)}
+    closeForm();toast("Course enregistrée.");
+  }catch(e){$("rSave").disabled=false;toast("Enregistrement impossible.")}
+}
+async function removeRace(id){
+  if(delRace!==id){delRace=id;renderAll();return}
+  try{await db.doc("races/"+id).delete();delRace=null;toast("Course supprimée.")}catch(e){toast("Suppression impossible.")}
+}
+function openSetupForm(id){
+  const s=id?setupById[id]:null;editing=s?s.id:null;
+  const groups=SETUP_GROUPS.map(g=>'<h3 class="gh">'+g[0]+"</h3>"+g[1].map(f=>'<div class="f"><label for="s-'+f[0]+'">'+esc(f[1])+'</label><input id="s-'+f[0]+'" value="'+(s?esc(s.v[f[0]]||""):"")+'" autocomplete="off"></div>').join("")).join("");
+  $("sheet").innerHTML='<div class="sheetin"><h2>'+(s?"Modifier le setup":"Nouveau setup")+'</h2><div class="grid">'+
+    '<div class="f full"><label for="s-name">Nom *</label><input id="s-name" value="'+(s?esc(s.name):"")+'" placeholder="Sec, Mont-Tremblant" autocomplete="off"></div>'+
+    '<div class="f full"><label for="s-car">Voiture</label><select id="s-car">'+carOpts(s?s.carId:"")+"</select></div>"+groups+
+    '<div class="f full"><label for="s-notes">Notes</label><textarea id="s-notes" rows="4">'+(s?esc(s.notes):"")+"</textarea></div></div>"+
+    '<div class="acts"><button class="btn pri" id="sSave" type="button">Enregistrer</button><button class="btn" id="fCancel" type="button">Annuler</button></div></div>';
+  $("sheet").hidden=false;$("s-name").focus();
+}
+async function saveSetup(){
+  const name=$("s-name").value.trim();
+  if(!name){$("s-name").focus();toast("Le nom est obligatoire.");return}
+  if(!db){toast("Enregistrement impossible ici.");return}
+  const v={};
+  SETUP_GROUPS.forEach(g=>g[1].forEach(f=>{const x=$("s-"+f[0]).value.trim();if(x)v[f[0]]=x}));
+  const data={name,carId:$("s-car").value,notes:$("s-notes").value.trim(),v,updatedAt:nowIso()};
+  $("sSave").disabled=true;
+  try{
+    if(editing)await db.doc("setups/"+editing).set(Object.assign({},setupById[editing].raw,data));
+    else{data.createdAt=data.updatedAt;await db.collection("setups").add(data)}
+    closeForm();toast("Setup enregistré.");
+  }catch(e){$("sSave").disabled=false;toast("Enregistrement impossible.")}
+}
+async function dupSetup(id){
+  const s=setupById[id];if(!s||!db)return;
+  try{await db.collection("setups").add(Object.assign({},s.raw,{name:s.name+" (copie)",createdAt:nowIso(),updatedAt:nowIso()}));toast("Setup dupliqué.")}
+  catch(e){toast("Copie impossible.")}
+}
+async function removeSetup(id){
+  if(delSetup!==id){delSetup=id;renderAll();return}
+  try{await db.doc("setups/"+id).delete();delSetup=null;toast("Setup supprimé.")}catch(e){toast("Suppression impossible.")}
+}
+
+/* ---------- fichiers : CSV, étiquettes, sauvegarde ---------- */
+const MIME={html:"text/html;charset=utf-8",csv:"text/csv;charset=utf-8",json:"application/json"};
+async function saveFile(name,data){
+  if(dl){
+    try{await dl.save({filename:name,data});toast("Fichier prêt.")}
+    catch(e){if(!e||e.code!=="declined")toast("Le fichier n'a pas pu être enregistré.")}
+    return;
+  }
+  try{
+    const url=URL.createObjectURL(new Blob([data],{type:MIME[name.split(".").pop()]||"application/octet-stream"}));
+    const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),3000);
+  }catch(e){toast("Téléchargement indisponible ici.")}
+}
+function csvCell(v){const s=String(v==null?"":v);return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function exportCsv(){
+  const rows=[["Code","Titre","Référence","Fournisseur","Description","Voitures","Emplacement","Quantité","Unité","Seuil minimum"]];
+  parts.slice().sort((a,b)=>byFr(a.title,b.title)).forEach(p=>rows.push([p.code,p.title,p.ref,p.supplier,p.description,carNames(p),p.location,p.qty,unitOf(p).label,p.min]));
+  saveFile("inventaire.csv","﻿"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n"));
+}
+const LABEL_CSS=".lbl{box-sizing:border-box;width:var(--lw);height:var(--lh);border:.3mm dashed #888;padding:2mm;display:flex;gap:2.5mm;align-items:center;background:#fff;color:#000;font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;overflow:hidden;break-inside:avoid;flex:none}"+
+".lq{flex:none;width:var(--lq);height:var(--lq)}.lq svg{display:block;width:100%;height:100%}.lx{min-width:0;display:flex;flex-direction:column;gap:.7mm}"+
+".lt{font-weight:700;font-size:var(--lf);line-height:1.05;text-transform:uppercase;overflow-wrap:anywhere}.lk{font-family:Menlo,Consolas,monospace;font-size:calc(var(--lf)*.68);letter-spacing:.06em;font-weight:700}"+
+".ls{font-size:calc(var(--lf)*.55);line-height:1.15;color:#222;overflow-wrap:anywhere}"+
+".sz-s{--lw:50mm;--lh:25mm;--lq:21mm;--lf:3.7mm}.sz-m{--lw:70mm;--lh:35mm;--lq:29mm;--lf:4.9mm}.sz-l{--lw:100mm;--lh:50mm;--lq:42mm;--lf:7mm}";
+function exportLabels(){
+  const keys=selectedKeys();if(!keys.length)return;
+  const doc='<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Étiquettes</title><style>@page{size:letter;margin:10mm}body{margin:0;font-family:Arial,sans-serif}.note{padding:8px 0 12px;font-size:12px;color:#444}.grid{display:flex;flex-wrap:wrap;gap:0}@media print{.note{display:none}}'+LABEL_CSS+"</style></head><body>"+
+    '<p class="note">Imprime avec Cmd+P, échelle 100 %, puis découpe le long des pointillés.</p><div class="grid sz-'+labSize+'">'+keys.map(labelHtml).join("")+"</div></body></html>";
+  saveFile(labMode==="parts"?"etiquettes-pieces.html":"etiquettes-emplacements.html",doc);
+}
+function exportBackup(){
+  const o={format:"inventaire-v1",exportedAt:nowIso(),cars:{},parts:{},races:{},setups:{}};
+  cars.forEach(c=>o.cars[c.id]=c.raw);parts.forEach(p=>o.parts[p.code]=p.raw);
+  races.forEach(r=>o.races[r.id]=r.raw);setups.forEach(s=>o.setups[s.id]=s.raw);
+  saveFile("inventaire-sauvegarde-"+nowIso().slice(0,10)+".json",JSON.stringify(o,null,1));
+}
+const ID_RE=/^[A-Za-z0-9_-]{1,64}$/;
+async function restoreBackup(file){
+  if(!file)return;
+  if(!db){toast("Restauration impossible ici.");return}
+  let o;try{o=JSON.parse(await file.text())}catch(e){toast("Fichier illisible.");return}
+  if(!o||o.format!=="inventaire-v1"||typeof o.parts!=="object"||!o.parts){toast("Ce fichier n'est pas une sauvegarde de l'inventaire.");return}
+  const cs=Object.entries(o.cars||{}).filter(([id,d])=>ID_RE.test(id)&&d&&typeof d==="object");
+  const ps=Object.entries(o.parts).filter(([id,d])=>ID_RE.test(id)&&d&&typeof d==="object");
+  const rs=Object.entries(o.races||{}).filter(([id,d])=>ID_RE.test(id)&&d&&typeof d==="object");
+  const ss=Object.entries(o.setups||{}).filter(([id,d])=>ID_RE.test(id)&&d&&typeof d==="object");
+  toast("Restauration en cours…");
+  try{
+    for(const [id,d] of cs)await db.doc("cars/"+id).set(d);
+    for(const [id,d] of ps)await db.doc("parts/"+id).set(d);
+    for(const [id,d] of ss)await db.doc("setups/"+id).set(d);
+    for(const [id,d] of rs)await db.doc("races/"+id).set(d);
+    toast(ps.length+" pièce(s), "+cs.length+" voiture(s), "+ss.length+" setup(s) et "+rs.length+" course(s) restaurés.");
+  }catch(e){toast("Restauration interrompue. Relance-la pour terminer.")}
+}
+
+/* ---------- mises à jour du site (version serveur seulement) ---------- */
+const UK="inv-updkey";
+let updArm=null,updBusy=false;
+const setUpdMsg=t=>{$("updMsg").textContent=t};
+async function updCall(name){
+  const key=$("updKey").value.trim();
+  if(!key){$("updKey").focus();throw new Error("Entre la clé de mise à jour.")}
+  let r;
+  try{r=await fetch("api/update/"+name,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","X-Update-Key":key},body:"{}"})}
+  catch(e){throw new Error("Le serveur ne répond pas.")}
+  let d=null;try{d=await r.json()}catch(e){}
+  if(!r.ok)throw new Error((d&&d.error)||("Erreur "+r.status));
+  try{localStorage.setItem(UK,key)}catch(e){}
+  return d;
+}
+async function loadVersion(){
+  if(mode!=="server")return;
+  try{
+    const r=await fetch("api/version",{cache:"no-store"});if(!r.ok)return;
+    const d=await r.json();
+    $("updBox").hidden=false;
+    $("updInfo").textContent="Version installée : "+d.version+(d.updates?".":". Les mises à jour ne sont pas activées sur ce serveur.");
+    ["updKey","updCheck","updBack"].forEach(id=>{$(id).disabled=!d.updates});
+    try{const k=localStorage.getItem(UK);if(k&&!$("updKey").value)$("updKey").value=k}catch(e){}
+  }catch(e){}
+}
+function resetArm(){updArm=null;$("updGo").textContent="Mettre à jour";$("updBack").textContent="Revenir à la version précédente"}
+async function updCheckGo(){
+  if(updBusy)return;updBusy=true;resetArm();setUpdMsg("Recherche en cours…");
+  try{
+    const d=await updCall("check");
+    if(d.hasUpdate){$("updGo").hidden=false;setUpdMsg("Nouvelle version disponible : "+d.latest+" (installée : "+d.current+")."+(d.notes?" "+d.notes:""))}
+    else{$("updGo").hidden=true;setUpdMsg("Le site est à jour (version "+d.current+").")}
+  }catch(e){$("updGo").hidden=true;setUpdMsg(e.message)}
+  updBusy=false;
+}
+async function waitRestart(before){
+  setUpdMsg("Le serveur redémarre…");
+  const t0=Date.now();
+  while(Date.now()-t0<60000){
+    await new Promise(r=>setTimeout(r,1500));
+    try{const r=await fetch("api/version",{cache:"no-store"});if(r.ok){const d=await r.json();if(d.version!==before){setUpdMsg("Version "+d.version+" installée. Rechargement…");setTimeout(()=>location.reload(),700);return}}}catch(e){}
+  }
+  setUpdMsg("Le serveur met du temps à revenir. Recharge la page dans un moment.");
+}
+async function updRun(kind){
+  if(updBusy)return;
+  const btn=kind==="apply"?$("updGo"):$("updBack");
+  if(updArm!==kind){resetArm();updArm=kind;btn.textContent="Confirmer";setUpdMsg(kind==="apply"?"Une copie de la version actuelle est gardée. Appuie sur Confirmer pour installer.":"Appuie sur Confirmer pour remettre la version précédente.");return}
+  updBusy=true;resetArm();setUpdMsg(kind==="apply"?"Téléchargement et vérification…":"Retour en arrière…");
+  try{
+    const before=(await (await fetch("api/version",{cache:"no-store"})).json()).version;
+    const d=await updCall(kind);
+    $("updGo").hidden=true;
+    if(d.restarting)await waitRestart(before);
+    else setUpdMsg("Fichiers remplacés (version "+d.version+"). Relance le serveur pour terminer.");
+  }catch(e){setUpdMsg(e.message)}
+  updBusy=false;
+}
+
+/* ---------- événements ---------- */
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-act]");
+  if(b){
+    const a=b.dataset.act;
+    if(a==="qty")bumpQty(b.dataset.code,+b.dataset.d);
+    else if(a==="edit")openForm(b.dataset.code);
+    else if(a==="delpart")removePart(b.dataset.code);
+    else if(a==="label"){labMode="parts";labSel.parts=new Set([b.dataset.code]);location.hash="etiquettes"}
+    else if(a==="editcar"){const c=carById[b.dataset.id];if(c){editCar=c.id;$("carName").value=c.name;$("carNote").value=c.note||"";$("carSave").textContent="Enregistrer";$("carCancel").hidden=false;$("carName").focus()}}
+    else if(a==="delcar")removeCar(b.dataset.id);
+    else if(a==="addrace")openRaceForm(null);
+    else if(a==="calcsug"&&calcSug){if(calcSug.f!=null)$("cTf").value=fp(calcSug.f,1).replace(",",".");if(calcSug.r!=null)$("cTr").value=fp(calcSug.r,1).replace(",",".");saveCalcPrefs();updateCalc()}
+    else if(a==="pyroapply"){const el=b.dataset.ax==="f"?$("cTf"):$("cTr");el.value=String(b.dataset.val);saveCalcPrefs();updateCalc()}
+    else if(a==="calcrace"){
+      const air=fnum($("cAir").value),trk=fnum($("cTrk").value),tf=fnum($("cTf").value),tr=fnum($("cTr").value);
+      if(air==null||tf==null||tr==null)return;
+      const S=samples(races.filter(r=>!$("cCar").value||r.carId===$("cCar").value).sort((x,y)=>y.date.localeCompare(x.date)));
+      const cold={};CORNERS.forEach(([k])=>{const p=predict(S,k,trk);cold[k]=Math.round(coldFor(axleOf(k)==="f"?tf:tr,air,p.dt)*10)/10});
+      openRaceForm(null,{carId:$("cCar").value,track:$("cTrack").value.trim(),airT:air,trackT:trk,cold});
+    }
+    else if(a==="editrace")openRaceForm(b.dataset.id);
+    else if(a==="delrace")removeRace(b.dataset.id);
+    else if(a==="addsetup")openSetupForm(null);
+    else if(a==="editsetup")openSetupForm(b.dataset.id);
+    else if(a==="dupsetup")dupSetup(b.dataset.id);
+    else if(a==="delsetup")removeSetup(b.dataset.id);
+    else if(a==="showlow"){$("fStock").value="low";renderAll()}
+    else if(a==="lmode"){labMode=b.dataset.mode;renderAll()}
+    else if(a==="lall"){labelItems().forEach(i=>labSel[labMode].add(i.key));renderAll()}
+    else if(a==="lnone"){labelItems().forEach(i=>labSel[labMode].delete(i.key));renderAll()}
+  }
+  const id=ev.target.id;
+  if(id==="addPart")openForm(null);
+  else if(id==="fSave")saveForm();
+  else if(id==="rSave")saveRace();
+  else if(id==="sSave")saveSetup();
+  else if(id==="fCancel")closeForm();
+  else if(id==="carCancel")resetCarForm();
+  else if(id==="importGo")importOld();
+  else if(id==="importNo"){importHidden=true;renderAll()}
+  else if(id==="lDl")exportLabels();
+  else if(id==="csvDl")exportCsv();
+  else if(id==="bkDl")exportBackup();
+  else if(id==="updCheck")updCheckGo();
+  else if(id==="updGo")updRun("apply");
+  else if(id==="updBack")updRun("rollback");
+});
+document.addEventListener("change",ev=>{
+  const t=ev.target;
+  if(t.dataset&&t.dataset.act==="lsel"){const s=labSel[labMode];if(t.checked)s.add(t.dataset.key);else s.delete(t.dataset.key);renderAll()}
+  else if(t.id==="lSize"){labSize=t.value;renderAll()}
+  else if(t.id==="lCar"||t.id==="fCar"||t.id==="fStock"||t.id==="rCar"||t.id==="sCar")renderAll();
+  else if(t.id==="r-setup"){
+    const s=setupById[t.value];if(!s)return;
+    [["fl","pfl"],["fr","pfr"],["rl","prl"],["rr","prr"]].forEach(([k,sk])=>{const el=$("r-c-"+k);if(el&&!el.value.trim()&&s.v[sk]&&fstrict(s.v[sk]))el.value=s.v[sk].replace(",",".")});
+  }
+  else if(t.id==="rFile"){const f=t.files&&t.files[0];t.value="";restoreBackup(f)}
+  else if(t.id==="lBase"){
+    let u=t.value.trim().replace(/#.*$/,"");
+    if(!/^https?:\/\/[^\s]+$/.test(u)){toast("L'adresse doit commencer par http:// ou https://");t.value=baseUrl();return}
+    if(!db){toast("Enregistrement impossible ici.");return}
+    db.doc("config/app").set({baseUrl:u}).then(()=>toast("Adresse enregistrée.")).catch(()=>toast("Adresse non enregistrée."));
+  }
+});
+$("q").addEventListener("input",renderParts);
+document.addEventListener("input",ev=>{const t=ev.target;if(t&&t.closest&&t.closest("#calc")){saveCalcPrefs();updateCalc()}});
+$("carForm").addEventListener("submit",saveCar);
+$("goForm").addEventListener("submit",ev=>{ev.preventDefault();const c=$("goCode").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");if(!c)return;$("goCode").value="";location.hash="p-"+c});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&!$("sheet").hidden)closeForm()});
+
+/* ---------- données ---------- */
+function normPart(d){const x=d.data()||{};return{code:d.id,title:String(x.title||""),ref:String(x.ref||""),supplier:String(x.supplier||""),description:String(x.description||""),
+  carIds:Array.isArray(x.carIds)?x.carIds.map(String):[],location:String(x.location||""),qty:num(x.qty),unit:UNITS[x.unit]?x.unit:"ch",min:num(x.min),raw:x}}
+const normRace=d=>{const x=d.data()||{};return{id:d.id,name:S(x.name),track:S(x.track),date:S(x.date),kind:KINDS[x.kind]?x.kind:"course",carId:S(x.carId),setupId:S(x.setupId),cond:S(x.cond),pos:S(x.pos),best:S(x.best),laps:S(x.laps),hot:S(x.hot),notes:S(x.notes),airT:fnum(x.airT),trackT:fnum(x.trackT),cold:p4(x.cold),hotp:p4(x.hotp),pyro:pyr(x),raw:x}};
+const normSetup=d=>{const x=d.data()||{},v={};if(x.v&&typeof x.v==="object")Object.keys(x.v).forEach(k=>{v[k]=S(x.v[k])});return{id:d.id,name:S(x.name),carId:S(x.carId),notes:S(x.notes),v,raw:x}};
+const onErr=e=>{dbErr=e||{code:"unavailable"};renderAll()};
+const live=()=>{if(mode==="server")dbErr=null};
+route();
+setTimeout(()=>{if(!fresh.parts){slow=true;renderAll()}},10000);
+(async()=>{
+  db=await connect();
+  if(!db){dbErr={code:"absent"};renderAll();return}
+  loadVersion();
+  db.collection("cars").onSnapshot(s=>{
+    cars=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,name:String(x.name||""),note:String(x.note||""),raw:x}}).sort((a,b)=>byFr(a.name,b.name));
+    if(!s.metadata.fromCache)fresh.cars=true;live();renderAll()},onErr);
+  db.collection("parts").onSnapshot(s=>{
+    parts=s.docs.map(normPart);
+    if(!s.metadata.fromCache)fresh.parts=true;live();renderAll()},onErr);
+  db.doc("config/app").onSnapshot(s=>{
+    const u=s.exists&&s.data()&&s.data().baseUrl;
+    cfg.baseUrl=typeof u==="string"&&/^https?:\/\//.test(u)?u:"";live();renderAll()},onErr);
+  db.collection("races").onSnapshot(s=>{
+    races=s.docs.map(normRace);
+    if(!s.metadata.fromCache)fresh.races=true;live();renderAll()},onErr);
+  db.collection("setups").onSnapshot(s=>{
+    setups=s.docs.map(normSetup);
+    if(!s.metadata.fromCache)fresh.setups=true;live();renderAll()},onErr);
+  if(mode==="claude"){try{dl=await window.claude.use("downloads");renderAll()}catch(e){dl=null}}
+})();
+})();
+</script>
+
+</html>
