@@ -42,7 +42,7 @@ const APP_DIR = __dirname;
 const FILE = path.join(DATA_DIR, "data.json");
 const MAX_BODY = 1024 * 1024;
 const MAX_DOCS = 20000;
-const COLLECTIONS = ["parts", "cars", "races", "setups", "config"];
+const COLLECTIONS = ["parts", "cars", "races", "setups", "moves", "config"];
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const BAD_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
@@ -50,10 +50,10 @@ fs.mkdirSync(BACKUP_DIR, { recursive: true });
 
 /* ---------- données ---------- */
 const nul = (o) => Object.assign(Object.create(null), o || {});
-let store = { rev: 0, cars: nul(), parts: nul(), races: nul(), setups: nul(), config: nul() };
+let store = { rev: 0, cars: nul(), parts: nul(), races: nul(), setups: nul(), moves: nul(), config: nul() };
 try {
   const j = JSON.parse(fs.readFileSync(FILE, "utf8"));
-  store = { rev: Number(j.rev) || 0, cars: nul(j.cars), parts: nul(j.parts), races: nul(j.races), setups: nul(j.setups), config: nul(j.config) };
+  store = { rev: Number(j.rev) || 0, cars: nul(j.cars), parts: nul(j.parts), races: nul(j.races), setups: nul(j.setups), moves: nul(j.moves), config: nul(j.config) };
 } catch (e) {
   if (e.code !== "ENOENT") {
     console.error("Impossible de lire " + FILE + " : " + e.message);
@@ -347,7 +347,7 @@ const server = http.createServer(async (req, res) => {
     if (method === "GET" && p === "/api/data") {
       const since = Number(url.searchParams.get("rev"));
       if (since === store.rev) return json(res, 200, { rev: store.rev, unchanged: true });
-      return json(res, 200, { rev: store.rev, cars: store.cars, parts: store.parts, races: store.races, setups: store.setups, config: store.config });
+      return json(res, 200, { rev: store.rev, cars: store.cars, parts: store.parts, races: store.races, setups: store.setups, moves: store.moves, config: store.config });
     }
 
     if (method === "GET" && p === "/api/version") return json(res, 200, { version: localVersion(), updates: UPDATE_ON });

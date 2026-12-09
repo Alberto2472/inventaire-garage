@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.09-4",
-  "notes": "Hauteur de caisse : hauteur avant et rake (mm).",
+  "version": "2026.12.09-5",
+  "notes": "Sorties de pièces : motif, voiture et rapport des sorties (CSV, filtres, annulation).",
   "files": {
-    "server.js": "22e154f8595fe38b41221ec6746b9b0bf40d173d601fdd627ad086f45672b05f",
-    "index.html": "fc92442007fdc5db7b2ef2bd754a41a2e55645d7ac48ffbaeddb79a44e664208",
+    "server.js": "e6953f70e1c6246259ccf78cad6026797f9cb79b75018207134744bc5423774b",
+    "index.html": "9cd0f6226cd06b16d0868e0f6e13a4a9947bc1a3f77b08800ff97e665fa46928",
     "qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
   }
 }
