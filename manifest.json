@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.09-2",
-  "notes": "Nouvel accueil en tableau de bord, aide en bulles (?), fenêtre Ajouter une voiture, courses plus lisibles, setups filtrables par année et par piste.",
+  "version": "2026.12.09-3",
+  "notes": "Termes de garage : camber, toe, caster, bump et rebound dans les setups.",
   "files": {
     "server.js": "22e154f8595fe38b41221ec6746b9b0bf40d173d601fdd627ad086f45672b05f",
-    "index.html": "5f145409e50c6afd6069879a5c000b2cc86ac47b89d584f68a77e7fc5f511030",
+    "index.html": "e9040d66e5b1c46378648d663e18366c1b7c0ba8c57d839c4058398ca489c598",
     "qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
   }
 }

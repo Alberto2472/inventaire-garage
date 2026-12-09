@@ -352,7 +352,7 @@ details[open]>summary .chev{transform:rotate(-135deg);margin-top:10px}
             <tr><td>Pneus de course, plancher à froid</td><td>26 psi</td></tr>
             <tr><td>Pluie</td><td>environ 6 à 8 psi de plus que d'habitude</td></tr>
           </table></div>
-          <p>Pyromètre : mesure trois points par pneu dès l'arrivée aux stands (intérieur, milieu, extérieur). Si le milieu est plus chaud que la moyenne des bords, le pneu est trop gonflé. Si les bords sont plus chauds, il ne l'est pas assez. L'outil propose alors un palier de 1 psi (écart de plus de 3 °C) ou 2 psi (plus de 8 °C) sur ta cible à chaud, à retester à la sortie suivante. Ces seuils sont des réglages par défaut. Un écart intérieur/extérieur de plus de 17 °C (30 °F) pointe plutôt vers le carrossage ou le pincement que vers la pression.</p>
+          <p>Pyromètre : mesure trois points par pneu dès l'arrivée aux stands (intérieur, milieu, extérieur). Si le milieu est plus chaud que la moyenne des bords, le pneu est trop gonflé. Si les bords sont plus chauds, il ne l'est pas assez. L'outil propose alors un palier de 1 psi (écart de plus de 3 °C) ou 2 psi (plus de 8 °C) sur ta cible à chaud, à retester à la sortie suivante. Ces seuils sont des réglages par défaut. Un écart intérieur/extérieur de plus de 17 °C (30 °F) pointe plutôt vers le camber ou le toe que vers la pression.</p>
           <p>Ce sont des points de départ. La meilleure pression à chaud dépend de ton pneu et de ta voiture : l'outil te propose celle de ta meilleure séance quand elle existe.</p>
           <p>Sources :
             <a href="https://www.performanceplustire.com/Blog/track-tire-pressure-management">Performance Plus Tire</a>,
@@ -939,10 +939,10 @@ function pyroAxle(py,ax){
 const KINDS={course:"Course",essais:"Essais libres",quali:"Qualifications",piste:"Journée sur piste"};
 const SETUP_GROUPS=[
   ["Pneus",[["tire","Pneu / gomme"],["pfl","Pression à froid AVG (psi)"],["pfr","Pression à froid AVD (psi)"],["prl","Pression à froid ARG (psi)"],["prr","Pression à froid ARD (psi)"]]],
-  ["Géométrie",[["camf","Carrossage AV (°)"],["camr","Carrossage AR (°)"],["toef","Pincement AV"],["toer","Pincement AR"],["cast","Chasse (°)"]]],
+  ["Géométrie",[["camf","Camber AV (°)"],["camr","Camber AR (°)"],["toef","Toe AV"],["toer","Toe AR"],["cast","Caster (°)"]]],
   ["Hauteur de caisse",[["rhf","Avant (mm)"],["rhr","Arrière (mm)"]]],
   ["Ressorts et barres",[["spf","Ressorts AV"],["spr","Ressorts AR"],["swf","Barre stabilisatrice AV"],["swr","Barre stabilisatrice AR"]]],
-  ["Amortisseurs",[["dcf","Compression AV (clics)"],["drf","Détente AV (clics)"],["dcr","Compression AR (clics)"],["drr","Détente AR (clics)"]]],
+  ["Amortisseurs",[["dcf","Bump AV (clics)"],["drf","Rebound AV (clics)"],["dcr","Bump AR (clics)"],["drr","Rebound AR (clics)"]]],
   ["Transmission",[["fd","Rapport final"],["gears","Rapports de boîte"],["diff","Différentiel"]]],
   ["Freins",[["bias","Répartition avant (%)"],["padf","Plaquettes AV"],["padr","Plaquettes AR"]]],
   ["Aéro et poids",[["wing","Aileron (angle)"],["split","Splitter"],["fuel","Essence (L)"],["weight","Poids avec pilote"]]]
@@ -1009,7 +1009,7 @@ function updateCalc(){
     }).join("");
     const cam=CORNERS.map(([k,l])=>{const t=pyroTire(prs.pyro[k]);return t&&Math.abs(t.io)>PY_CAMBER?l+" ("+(t.io>0?"intérieur":"extérieur")+" plus chaud de "+fp(Math.abs(t.io),0)+" °C)":""}).filter(Boolean);
     pyEl.innerHTML='<div class="sug" style="display:block"><b>Pyromètre de la dernière séance</b> ('+esc(fmtDate(prs.date))+(prs.track?", "+esc(prs.track):"")+")"+rows+
-      (cam.length?'<div class="axl">Gros écart intérieur/extérieur : '+esc(cam.join(", "))+". Regarde plutôt le carrossage et le pincement que la pression.</div>":"")+"</div>";
+      (cam.length?'<div class="axl">Gros écart intérieur/extérieur : '+esc(cam.join(", "))+". Regarde plutôt le camber et le toe que la pression.</div>":"")+"</div>";
   }
   const okT=x=>x!=null&&x>=15&&x<=60;
   if(air==null||!okT(tf)||!okT(tr)||air<-30||air>55){
