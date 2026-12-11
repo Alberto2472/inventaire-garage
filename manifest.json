@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.09-5",
-  "notes": "Sorties de pièces : motif, voiture et rapport des sorties (CSV, filtres, annulation).",
+  "version": "2026.12.11-1",
+  "notes": "Étiquettes pour l'imprimante T50M Pro : images noir et blanc à la taille du rouleau, ZIP, partage vers le téléphone.",
   "files": {
     "server.js": "e6953f70e1c6246259ccf78cad6026797f9cb79b75018207134744bc5423774b",
-    "index.html": "9cd0f6226cd06b16d0868e0f6e13a4a9947bc1a3f77b08800ff97e665fa46928",
+    "index.html": "0c74d462cb2fc78b549dfd59d095701f5f6a031052d601cc073ed12f56284627",
     "qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
   }
 }

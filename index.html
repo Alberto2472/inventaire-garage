@@ -238,6 +238,13 @@ details[open]>summary .chev{transform:rotate(-135deg);margin-top:10px}
 .mqty{font:700 1.1rem var(--mono);white-space:nowrap;color:var(--bad)}
 .mrow .chips{margin-top:8px}
 .mgrp{margin:0 0 12px}
+.t50grid{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.t50grid figure{margin:0;min-width:0;max-width:100%}
+.t50grid img{display:block;height:auto;max-width:100%;border:1px dashed var(--line);background:#fff}
+.t50grid figcaption{font:600 .75rem var(--mono);color:var(--mut);margin-top:4px;overflow-wrap:anywhere}
+.lcustom{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+.lcustom label{display:flex;gap:8px;align-items:center;font:600 .8rem var(--body);text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.lcustom input{width:90px}
 
 /* Étiquettes : objets en papier, toujours noir sur blanc, quel que soit le thème. */
 .lbl{box-sizing:border-box;width:var(--lw);height:var(--lh);border:.3mm dashed #888;padding:2mm;display:flex;gap:2.5mm;align-items:center;
@@ -407,6 +414,12 @@ details[open]>summary .chev{transform:rotate(-135deg);margin-top:10px}
   <section id="v-labels" hidden>
     <div class="phead"><h1>Étiquettes <button class="hq" type="button" data-help="labels" aria-label="Aide" aria-expanded="false">?</button></h1></div>
     <div class="lopts">
+      <div class="seg" role="group" aria-label="Imprimer sur">
+        <button type="button" id="tT50" data-act="ltarget" data-t="t50">T50M Pro</button>
+        <button type="button" id="tSheet" data-act="ltarget" data-t="sheet">Feuille</button>
+      </div>
+    </div>
+    <div class="lopts">
       <div class="seg" role="group" aria-label="Type d'étiquette">
         <button type="button" id="mParts" data-act="lmode" data-mode="parts">Une par pièce</button>
         <button type="button" id="mLocs" data-act="lmode" data-mode="locs">Une par emplacement</button>
@@ -418,6 +431,10 @@ details[open]>summary .chev{transform:rotate(-135deg);margin-top:10px}
         <option value="l">Grande 100 × 50 mm</option>
       </select>
     </div>
+    <div class="lcustom" id="lCustom" hidden>
+      <label>Largeur (mm) <input id="lW" type="number" min="20" max="50" step="1" inputmode="numeric" value="40"></label>
+      <label>Hauteur (mm) <input id="lH" type="number" min="10" max="150" step="1" inputmode="numeric" value="30"></label>
+    </div>
     <div class="lq2">
       <input id="lQ" type="search" placeholder="Chercher dans la liste…" aria-label="Chercher dans la liste">
       <button class="btn sm" type="button" data-act="lall">Tout cocher</button>
@@ -428,10 +445,11 @@ details[open]>summary .chev{transform:rotate(-135deg);margin-top:10px}
     <div class="prev" id="lPrev" style="margin-top:10px"></div>
     <div class="lbar">
       <span id="lCount"></span>
-      <span><button class="btn pri" id="lDl" type="button">Télécharger les étiquettes</button></span>
+      <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="lShare" type="button" hidden>Partager</button><button class="btn pri" id="lDl" type="button">Télécharger les étiquettes</button></span>
     </div>
     <details>
       <summary>Réglages et sauvegarde</summary>
+      <label class="lrow" style="margin-top:12px"><input type="checkbox" id="lRot"><span>Pivoter l'image de 90° pour l'imprimante T50M Pro</span></label>
       <div class="f"><label for="lBase">Adresse encodée dans les codes QR <button class="hq" type="button" data-help="base" aria-label="Aide" aria-expanded="false">?</button></label><input id="lBase" inputmode="url" autocomplete="off"></div>
       <div class="acts">
         <button class="btn" id="csvDl" type="button">Exporter l'inventaire (CSV)</button>
@@ -491,7 +509,9 @@ let view="home",curCode="",locSlug="",racesSub="list",homeCar="",sheetSig="",new
 const openSet=new Set();
 try{homeCar=localStorage.getItem("inv-homecar")||""}catch(e){}
 let editing=null,delPart=null,delCar=null,delRace=null,delSetup=null,delMove=null,editCar=null,importHidden=false,mGroup="date",outCode="";
-let labMode="parts",labSize="m";
+let labMode="parts",labSize="m",labTarget="t50",t50Size="40x30",t50W=40,t50H=30,t50Rot=false;
+try{const o=JSON.parse(localStorage.getItem("inv-lab")||"{}");if(o.target==="sheet")labTarget="sheet";if(["40x30","50x30","50x80","custom"].includes(o.size))t50Size=o.size;if(o.w>=20&&o.w<=50)t50W=o.w;if(o.h>=10&&o.h<=150)t50H=o.h;t50Rot=!!o.rot}catch(e){}
+const saveLabPrefs=()=>{try{localStorage.setItem("inv-lab",JSON.stringify({target:labTarget,size:t50Size,w:t50W,h:t50H,rot:t50Rot}))}catch(e){}};
 const labSel={parts:new Set(),locs:new Set()};
 const pendingQty={},qtyTimers={};
 let carById={},partByCode={},raceById={},setupById={},moveById={};
@@ -779,19 +799,196 @@ function labelHtml(key){
   const l=locations().find(x=>x.slug===key);if(!l)return "";
   return '<div class="lbl"><div class="lq">'+qrSvg(locUrl(l.slug))+'</div><div class="lx"><div class="lt">'+esc(l.name)+'</div><div class="lk">EMPLACEMENT</div><div class="ls">'+l.count+" pièce"+(l.count>1?"s":"")+"</div></div></div>";
 }
+/* ---------- étiquettes en image pour l'imprimante T50M Pro (203 dpi, noir et blanc) ---------- */
+const T50_DPI=203,T50_PRESETS={"40x30":[40,30],"50x30":[50,30],"50x80":[50,80]};
+const mm2px=mm=>Math.round(mm*T50_DPI/25.4);
+const clampN=(v,a,b)=>Math.min(b,Math.max(a,Math.round(+v)||a));
+let labFontsOk=false;
+try{document.fonts.load("700 40px 'Barlow Condensed'").then(()=>{labFontsOk=true;if(view==="labels")renderAll()}).catch(()=>{})}catch(e){}
+function t50Dims(){
+  const wh=t50Size==="custom"?[clampN(t50W,20,50),clampN(t50H,10,150)]:(T50_PRESETS[t50Size]||[40,30]);
+  return{wpx:mm2px(wh[0]),hpx:mm2px(wh[1])};
+}
+function labelData(key){
+  if(labMode==="parts"){
+    const p=partByCode[key];if(!p)return null;
+    return{title:p.title,code:p.code,extra:[carNames(p),p.location?"Empl. "+p.location:""].filter(Boolean),url:partUrl(p.code),file:p.code+" "+p.title};
+  }
+  const l=locations().find(x=>x.slug===key);if(!l)return null;
+  return{title:l.name,code:"EMPLACEMENT",extra:[l.count+" pièce"+(l.count>1?"s":"")],url:locUrl(l.slug),file:"Emplacement "+l.name};
+}
+function qrBest(text,box){
+  let best=null;
+  for(const ecc of ["M","L"]){
+    try{
+      const q=qrcode(0,ecc);q.addData(text);q.make();
+      const m=Math.floor(box/(q.getModuleCount()+4));
+      if(!best||m>best.m)best={q,m};
+      if(m>=4)break;
+    }catch(e){}
+  }
+  return best;
+}
+function wrapText(ctx,text,maxW){
+  const out=[];let cur="";
+  for(const w of text.split(/\s+/).filter(Boolean)){
+    const tt=cur?cur+" "+w:w;
+    if(ctx.measureText(tt).width<=maxW){cur=tt;continue}
+    if(cur){out.push(cur);cur=""}
+    if(ctx.measureText(w).width<=maxW){cur=w;continue}
+    let part="";
+    for(const ch of w){if(ctx.measureText(part+ch).width>maxW){out.push(part);part=ch}else part+=ch}
+    cur=part;
+  }
+  if(cur)out.push(cur);
+  return out;
+}
+function ellipsize(ctx,s,maxW){
+  if(ctx.measureText(s).width<=maxW)return s;
+  while(s.length>1&&ctx.measureText(s+"…").width>maxW)s=s.slice(0,-1);
+  return s+"…";
+}
+const LAB_F=s=>"700 "+s+"px 'Barlow Condensed','Arial Narrow',Arial,sans-serif";
+const LAB_M=s=>"700 "+s+"px Menlo,Consolas,'Courier New',monospace";
+function drawLabel(d,w,h){
+  const cv=document.createElement("canvas");cv.width=w;cv.height=h;
+  const ctx=cv.getContext("2d",{willReadFrequently:true});
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);
+  const pad=Math.max(8,Math.round(Math.min(w,h)*0.05)),land=w>=h*1.1;
+  /* QR : modules de taille entière pour rester nets à l'impression */
+  const box=land?Math.min(h-2*pad,Math.floor(w*0.52)):Math.min(w-2*pad,Math.floor(h*0.52));
+  const qb=qrBest(d.url,box);let qside=0;
+  const qx=land?pad:Math.floor((w-box)/2),qy=land?Math.floor((h-box)/2):pad;
+  if(qb){
+    const m=Math.max(1,qb.m),n=qb.q.getModuleCount();qside=m*(n+4);
+    const ox=qx+Math.floor((box-qside)/2)+2*m,oy=qy+Math.floor((box-qside)/2)+2*m;
+    ctx.fillStyle="#000";
+    for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qb.q.isDark(r,c))ctx.fillRect(ox+c*m,oy+r*m,m,m);
+  }
+  /* texte */
+  const tx=land?qx+box+pad:pad,ty=land?pad:qy+box+pad,tw=land?w-tx-pad:w-2*pad,th=land?h-2*pad:h-ty-pad;
+  if(tw<30||th<20)return cv;
+  ctx.textBaseline="top";ctx.fillStyle="#000";ctx.textAlign=land?"left":"center";
+  const x0=land?tx:tx+tw/2,title=d.title.toLocaleUpperCase("fr-CA");
+  let ts=Math.min(land?46:64,Math.floor(th*(land?0.3:0.2))),lines=[];
+  const maxTitleH=th*(d.extra.length?0.55:0.7);
+  const words=title.split(/\s+/).filter(Boolean);
+  for(;ts>=16;ts-=2){ctx.font=LAB_F(ts);if(words.some(x=>ctx.measureText(x).width>tw))continue;lines=wrapText(ctx,title,tw);if(lines.length<=3&&lines.length*ts*1.05<=maxTitleH)break}
+  ctx.font=LAB_F(ts);lines=wrapText(ctx,title,tw);
+  while(lines.length>1&&lines.length*ts*1.05>th*0.8)lines.pop();
+  if(lines.length&&ctx.measureText(lines[lines.length-1]).width>tw)lines[lines.length-1]=ellipsize(ctx,lines[lines.length-1],tw);
+  const cs=Math.max(16,Math.min(Math.round(ts*0.62),34)),es=Math.max(14,Math.round(cs*0.85));
+  const blocks=[];
+  lines.forEach(s=>blocks.push({s,font:LAB_F(ts),hh:Math.round(ts*1.05)}));
+  blocks.push({s:d.code,font:LAB_M(cs),hh:Math.round(cs*1.25),gap:Math.round(ts*0.15)});
+  d.extra.forEach(s=>blocks.push({s,font:LAB_F(es),hh:Math.round(es*1.15)}));
+  let used=0;const draw=[];
+  for(const b of blocks){const need=b.hh+(b.gap||0);if(used+need>th&&draw.length)break;used+=need;draw.push(b)}
+  let y=ty+Math.max(0,Math.floor((th-used)/2));
+  draw.forEach(b=>{y+=b.gap||0;ctx.font=b.font;ctx.fillText(ellipsize(ctx,b.s,tw),x0,y);y+=b.hh});
+  /* noir ou blanc seulement : l'imprimante n'imprime pas de gris */
+  const im=ctx.getImageData(0,0,w,h),px=im.data;
+  for(let i=0;i<px.length;i+=4){const v=px[i]*0.3+px[i+1]*0.59+px[i+2]*0.11<150?0:255;px[i]=px[i+1]=px[i+2]=v;px[i+3]=255}
+  ctx.putImageData(im,0,0);
+  return cv;
+}
+const t50Cache=new Map();
+function labelPng(d,w,h){
+  const sig=[w,h,t50Rot?1:0,labFontsOk?1:0,d.title,d.code,d.extra.join("|"),d.url].join("\u0001");
+  let u=t50Cache.get(sig);if(u)return u;
+  let cv=drawLabel(d,w,h);
+  if(t50Rot){const c2=document.createElement("canvas");c2.width=h;c2.height=w;const x2=c2.getContext("2d");x2.translate(h,0);x2.rotate(Math.PI/2);x2.drawImage(cv,0,0);cv=c2}
+  u=cv.toDataURL("image/png");
+  if(t50Cache.size>300)t50Cache.clear();
+  t50Cache.set(sig,u);return u;
+}
+const dataUrlBytes=u=>{const b=atob(u.split(",")[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
+const CRC_T=(()=>{const tb=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;tb[n]=c>>>0}return tb})();
+function crc32(u8,s,e){let c=0xFFFFFFFF;for(let i=s||0;i<(e===undefined?u8.length:e);i++)c=CRC_T[(c^u8[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+/* ajoute la résolution (203 dpi) au PNG pour que l'application l'affiche à la bonne taille */
+function pngWithDpi(b){
+  const ppm=Math.round(T50_DPI/0.0254),out=new Uint8Array(b.length+21),dv=new DataView(out.buffer);
+  out.set(b.subarray(0,33),0);
+  dv.setUint32(33,9);out.set([112,72,89,115],37);dv.setUint32(41,ppm);dv.setUint32(45,ppm);out[49]=1;
+  dv.setUint32(50,crc32(out,37,50));
+  out.set(b.subarray(33),54);return out;
+}
+function makeZip(files){
+  const enc=new TextEncoder(),loc=[],cen=[];let off=0;
+  const d=new Date(),tm=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xffff,dt=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xffff;
+  files.forEach(f=>{
+    const nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(10,tm,true);lh.setUint16(12,dt,true);lh.setUint32(14,crc,true);lh.setUint32(18,sz,true);lh.setUint32(22,sz,true);lh.setUint16(26,nm.length,true);
+    loc.push(new Uint8Array(lh.buffer),nm,f.data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(12,tm,true);ch.setUint16(14,dt,true);ch.setUint32(16,crc,true);ch.setUint32(20,sz,true);ch.setUint32(24,sz,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+    cen.push(new Uint8Array(ch.buffer),nm);
+    off+=30+nm.length+sz;
+  });
+  const cl=cen.reduce((s,a)=>s+a.length,0),en=new DataView(new ArrayBuffer(22));
+  en.setUint32(0,0x06054b50,true);en.setUint16(8,files.length,true);en.setUint16(10,files.length,true);en.setUint32(12,cl,true);en.setUint32(16,off,true);
+  const all=[...loc,...cen,new Uint8Array(en.buffer)],out=new Uint8Array(all.reduce((s,a)=>s+a.length,0));
+  let p=0;all.forEach(a=>{out.set(a,p);p+=a.length});return out;
+}
+const safeName=s=>String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9 _.-]+/g," ").replace(/\s+/g," ").trim().slice(0,60).trim()||"etiquette";
+function t50Files(){
+  const{wpx,hpx}=t50Dims(),used=new Set(),files=[];
+  selectedKeys().forEach(k=>{
+    const d=labelData(k);if(!d)return;
+    const base=safeName(d.file);let n=base,i=2;while(used.has(n.toLowerCase()))n=base+" "+i++;used.add(n.toLowerCase());
+    files.push({name:n+".png",data:pngWithDpi(dataUrlBytes(labelPng(d,wpx,hpx)))});
+  });
+  return files;
+}
+function exportT50(){
+  const files=t50Files();if(!files.length)return;
+  if(files.length===1)saveFile(files[0].name,files[0].data);
+  else saveFile("etiquettes-t50m-"+nowIso().slice(0,10)+".zip",makeZip(files));
+}
+const canShareFiles=()=>{try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File([new Uint8Array(1)],"a.png",{type:"image/png"})]}))}catch(e){return false}};
+async function shareT50(){
+  const files=t50Files().map(f=>new File([f.data],f.name,{type:"image/png"}));
+  if(!files.length)return;
+  try{await navigator.share({files,title:"Étiquettes"})}
+  catch(e){if(!e||e.name!=="AbortError")toast("Le partage n'est pas disponible ici. Utilise le téléchargement.")}
+}
+function labUi(){
+  const t50=labTarget==="t50";
+  $("tT50").setAttribute("aria-pressed",String(t50));$("tSheet").setAttribute("aria-pressed",String(!t50));
+  const opts=t50?[["40x30","40 × 30 mm"],["50x30","50 × 30 mm"],["50x80","50 × 80 mm (portrait)"],["custom","Autre taille…"]]:[["s","Petite 50 × 25 mm"],["m","Moyenne 70 × 35 mm"],["l","Grande 100 × 50 mm"]];
+  const sel=$("lSize"),h=opts.map(o=>'<option value="'+o[0]+'">'+o[1]+"</option>").join("");
+  if(sel.dataset.h!==h){sel.innerHTML=h;sel.dataset.h=h}
+  sel.value=t50?t50Size:labSize;
+  $("lCustom").hidden=!(t50&&t50Size==="custom");
+  if(document.activeElement!==$("lW"))$("lW").value=t50W;
+  if(document.activeElement!==$("lH"))$("lH").value=t50H;
+  $("lRot").checked=t50Rot;
+}
+function renderLabPrev(keys){
+  const el=$("lPrev");
+  if(!keys.length){el.innerHTML='<span class="hint">Coche des éléments pour voir les étiquettes.</span>';return}
+  if(labTarget!=="t50"){el.innerHTML='<div class="labgrid sz-'+labSize+'">'+keys.map(labelHtml).join("")+"</div>";return}
+  const{wpx,hpx}=t50Dims(),ow=t50Rot?hpx:wpx,show=keys.slice(0,24);
+  el.innerHTML='<div class="t50grid">'+show.map(k=>{const d=labelData(k);return d?'<figure><img alt="'+esc(d.title)+'" width="'+Math.min(ow,300)+'" src="'+labelPng(d,wpx,hpx)+'"><figcaption>'+esc(d.code)+"</figcaption></figure>":""}).join("")+"</div>"+
+    (keys.length>show.length?'<p class="hint">… et '+(keys.length-show.length)+" autres.</p>":"");
+}
 function selectedKeys(){const ex=labMode==="parts"?partByCode:Object.fromEntries(locations().map(l=>[l.slug,1]));return [...labSel[labMode]].filter(k=>ex[k])}
 function renderLabels(){
   $("mParts").setAttribute("aria-pressed",labMode==="parts");$("mLocs").setAttribute("aria-pressed",labMode==="locs");
   $("lCar").hidden=labMode!=="parts";
+  labUi();
   if(document.activeElement!==$("lBase"))$("lBase").value=baseUrl();
   const items=labelItems(),sel=labSel[labMode];
   $("lList").innerHTML=items.length?items.map(i=>'<label class="lrow"><input type="checkbox" data-act="lsel" data-key="'+esc(i.key)+'"'+(sel.has(i.key)?" checked":"")+"><span>"+esc(i.name)+'</span><span class="code hint" style="flex:none">'+esc(i.sub)+"</span></label>").join(""):
     '<div class="empty">'+(fresh.parts?(labMode==="parts"?"Aucune pièce à étiqueter.":"Aucun emplacement. Indique un emplacement sur tes pièces."):"Chargement…")+"</div>";
   const keys=selectedKeys();
   $("lCount").innerHTML="<b>"+keys.length+"</b> étiquette"+(keys.length>1?"s":"")+" sélectionnée"+(keys.length>1?"s":"");
-  $("lPrev").innerHTML=keys.length?'<div class="labgrid sz-'+labSize+'">'+keys.map(labelHtml).join("")+"</div>":'<span class="hint">Coche des éléments pour voir les étiquettes.</span>';
+  renderLabPrev(keys);
   $("lDl").disabled=!keys.length||!canDl();$("csvDl").disabled=!parts.length||!canDl();$("bkDl").disabled=!db||!canDl();
   $("lDl").title=canDl()?"":"Le téléchargement n'est pas disponible dans cette vue.";
+  $("lDl").textContent=labTarget==="t50"?(keys.length===1?"Télécharger l'image":"Télécharger les images"):"Télécharger les étiquettes";
+  $("lShare").hidden=!(labTarget==="t50"&&canShareFiles());$("lShare").disabled=!keys.length;
 }
 
 /* ---------- formulaire de pièce ---------- */
@@ -1376,7 +1573,7 @@ const HELP={
   pyro:"Mesure dès l'arrivée aux stands. « Intérieur » est le côté de la voiture. Le calculateur s'en sert pour ajuster ta cible à chaud.",
   racedata:"Avec l'air, le froid et le chaud, la course alimente le calculateur de pression.",
   restore:"La restauration remplace les fiches qui ont le même code et garde les autres. Les codes QR déjà imprimés restent valides.",
-  labels:()=>(mode==="server"?"Chaque code QR ouvre la fiche de la pièce (ou la liste d'un emplacement) quand tu le scannes avec l'appareil photo de ton téléphone.":"Chaque code QR ouvre la fiche de la pièce (ou la liste d'un emplacement) quand tu le scannes avec ton téléphone connecté à Claude.")+" Le fichier téléchargé s'ouvre dans ton navigateur : imprime-le avec Cmd+P à l'échelle 100 %, puis découpe le long des pointillés.",
+  labels:()=>labTarget==="t50"?"Chaque étiquette est une image noir et blanc à 203 dpi, à la taille exacte de ton rouleau, avec un code QR net. Sur le téléphone : touche Partager (ou Télécharger), enregistre les images, puis ouvre-les dans l'application Katasymbol pour les imprimer. Sur ordinateur : télécharge le ZIP, décompresse-le et importe les images dans le logiciel de l'imprimante. Si l'étiquette sort de travers, coche « Pivoter l'image » dans Réglages et sauvegarde.":(mode==="server"?"Chaque code QR ouvre la fiche de la pièce (ou la liste d'un emplacement) quand tu le scannes avec l'appareil photo de ton téléphone.":"Chaque code QR ouvre la fiche de la pièce (ou la liste d'un emplacement) quand tu le scannes avec ton téléphone connecté à Claude.")+" Le fichier téléchargé s'ouvre dans ton navigateur : imprime-le avec Cmd+P à l'échelle 100 %, puis découpe le long des pointillés.",
   base:()=>mode==="server"?"Par défaut, c'est l'adresse de ce serveur. Change-la seulement si tu l'ouvres sous un autre nom. Les étiquettes déjà imprimées gardent l'ancienne.":"Si tu prévois d'héberger l'application sur ton serveur, mets ici son adresse finale (https://…) avant d'imprimer. Les codes fonctionneront après le transfert. Les étiquettes déjà imprimées gardent l'ancienne adresse."
 };
 let helpBtn=null;
@@ -1438,7 +1635,7 @@ function renderHome(){
 }
 
 /* ---------- fichiers : CSV, étiquettes, sauvegarde ---------- */
-const MIME={html:"text/html;charset=utf-8",csv:"text/csv;charset=utf-8",json:"application/json"};
+const MIME={html:"text/html;charset=utf-8",csv:"text/csv;charset=utf-8",json:"application/json",png:"image/png",zip:"application/zip"};
 async function saveFile(name,data){
   if(dl){
     try{await dl.save({filename:name,data});toast("Fichier prêt.")}
@@ -1463,6 +1660,7 @@ const LABEL_CSS=".lbl{box-sizing:border-box;width:var(--lw);height:var(--lh);bor
 ".ls{font-size:calc(var(--lf)*.55);line-height:1.15;color:#222;overflow-wrap:anywhere}"+
 ".sz-s{--lw:50mm;--lh:25mm;--lq:21mm;--lf:3.7mm}.sz-m{--lw:70mm;--lh:35mm;--lq:29mm;--lf:4.9mm}.sz-l{--lw:100mm;--lh:50mm;--lq:42mm;--lf:7mm}";
 function exportLabels(){
+  if(labTarget==="t50"){exportT50();return}
   const keys=selectedKeys();if(!keys.length)return;
   const doc='<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Étiquettes</title><style>@page{size:letter;margin:10mm}body{margin:0;font-family:Arial,sans-serif}.note{padding:8px 0 12px;font-size:12px;color:#444}.grid{display:flex;flex-wrap:wrap;gap:0}@media print{.note{display:none}}'+LABEL_CSS+"</style></head><body>"+
     '<p class="note">Imprime avec Cmd+P, échelle 100 %, puis découpe le long des pointillés.</p><div class="grid sz-'+labSize+'">'+keys.map(labelHtml).join("")+"</div></body></html>";
@@ -1600,6 +1798,7 @@ document.addEventListener("click",ev=>{
       if(location.hash.slice(1)==="pieces")renderAll();else location.hash="pieces";
     }
     else if(a==="lmode"){labMode=b.dataset.mode;renderAll()}
+    else if(a==="ltarget"){labTarget=b.dataset.t==="sheet"?"sheet":"t50";saveLabPrefs();renderAll()}
     else if(a==="lall"){labelItems().forEach(i=>labSel[labMode].add(i.key));renderAll()}
     else if(a==="lnone"){labelItems().forEach(i=>labSel[labMode].delete(i.key));renderAll()}
   }
@@ -1613,6 +1812,7 @@ document.addEventListener("click",ev=>{
   else if(id==="importGo")importOld();
   else if(id==="importNo"){importHidden=true;renderAll()}
   else if(id==="lDl")exportLabels();
+  else if(id==="lShare")shareT50();
   else if(id==="csvDl")exportCsv();
   else if(id==="mCsv")exportMoves();
   else if(id==="bkDl")exportBackup();
@@ -1623,7 +1823,8 @@ document.addEventListener("click",ev=>{
 document.addEventListener("change",ev=>{
   const t=ev.target;
   if(t.dataset&&t.dataset.act==="lsel"){const s=labSel[labMode];if(t.checked)s.add(t.dataset.key);else s.delete(t.dataset.key);renderAll()}
-  else if(t.id==="lSize"){labSize=t.value;renderAll()}
+  else if(t.id==="lSize"){if(labTarget==="t50")t50Size=t.value;else labSize=t.value;saveLabPrefs();renderAll()}
+  else if(t.id==="lRot"){t50Rot=t.checked;saveLabPrefs();renderAll()}
   else if(t.id==="lCar"||t.id==="fCar"||t.id==="fStock"||t.id==="rCar"||t.id==="sCar"||t.id==="rYear"||t.id==="rTrack"||t.id==="sYear"||t.id==="sTrack"||t.id==="mCar"||t.id==="mReason"||t.id==="mYear")renderAll();
   else if(t.id==="o-reason"){const o=t.value==="other";$("o-notel").textContent=o?"Précision *":"Note (facultatif)"}
   else if(t.id==="hCar"){homeCar=t.value;try{localStorage.setItem("inv-homecar",homeCar)}catch(e){}renderAll()}
@@ -1643,7 +1844,11 @@ document.addEventListener("change",ev=>{
 $("q").addEventListener("input",renderParts);
 document.addEventListener("input",ev=>{const t=ev.target;if(t&&t.closest&&t.closest("#calc")){saveCalcPrefs();updateCalc()}});
 document.addEventListener("submit",ev=>{if(!ev.target)return;if(ev.target.id==="carForm"){ev.preventDefault();saveCar()}else if(ev.target.id==="outForm"){ev.preventDefault();saveOut()}});
-document.addEventListener("input",ev=>{if(ev.target&&(ev.target.id==="lQ"||ev.target.id==="mQ"))renderAll()});
+document.addEventListener("input",ev=>{
+  const t=ev.target;if(!t)return;
+  if(t.id==="lQ"||t.id==="mQ")renderAll();
+  else if(t.id==="lW"||t.id==="lH"){const v=+t.value;if(t.id==="lW"&&v>=20&&v<=50)t50W=v;if(t.id==="lH"&&v>=10&&v<=150)t50H=v;saveLabPrefs();renderAll()}
+});
 document.addEventListener("toggle",ev=>{const d=ev.target;if(d&&d.dataset&&d.dataset.k){if(d.open)openSet.add(d.dataset.k);else openSet.delete(d.dataset.k)}},true);
 window.addEventListener("scroll",()=>{if(helpBtn)closeHelp()},{passive:true});
 window.addEventListener("resize",closeHelp);
