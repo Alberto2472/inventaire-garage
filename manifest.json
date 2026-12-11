@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.11-1",
-  "notes": "Étiquettes pour l'imprimante T50M Pro : images noir et blanc à la taille du rouleau, ZIP, partage vers le téléphone.",
+  "version": "2026.12.11-2",
+  "notes": "Étiquettes T50M Pro : choix de résolution 203 ou 300 dpi pour une image plus nette dans Katasymbol.",
   "files": {
     "server.js": "e6953f70e1c6246259ccf78cad6026797f9cb79b75018207134744bc5423774b",
-    "index.html": "0c74d462cb2fc78b549dfd59d095701f5f6a031052d601cc073ed12f56284627",
+    "index.html": "a4d34c06798f74b68d42327aabd7bca4a23eeb45a4e1f24ac31302d25ec9d313",
     "qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
   }
 }

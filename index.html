@@ -450,6 +450,7 @@ details[open]>summary .chev{transform:rotate(-135deg);margin-top:10px}
     <details>
       <summary>Réglages et sauvegarde</summary>
       <label class="lrow" style="margin-top:12px"><input type="checkbox" id="lRot"><span>Pivoter l'image de 90° pour l'imprimante T50M Pro</span></label>
+      <div class="f"><label for="lDpi">Résolution de l'image <button class="hq" type="button" data-help="dpi" aria-label="Aide" aria-expanded="false">?</button></label><select id="lDpi"><option value="203">203 dpi (standard)</option><option value="300">300 dpi (plus fin)</option></select></div>
       <div class="f"><label for="lBase">Adresse encodée dans les codes QR <button class="hq" type="button" data-help="base" aria-label="Aide" aria-expanded="false">?</button></label><input id="lBase" inputmode="url" autocomplete="off"></div>
       <div class="acts">
         <button class="btn" id="csvDl" type="button">Exporter l'inventaire (CSV)</button>
@@ -509,9 +510,9 @@ let view="home",curCode="",locSlug="",racesSub="list",homeCar="",sheetSig="",new
 const openSet=new Set();
 try{homeCar=localStorage.getItem("inv-homecar")||""}catch(e){}
 let editing=null,delPart=null,delCar=null,delRace=null,delSetup=null,delMove=null,editCar=null,importHidden=false,mGroup="date",outCode="";
-let labMode="parts",labSize="m",labTarget="t50",t50Size="40x30",t50W=40,t50H=30,t50Rot=false;
-try{const o=JSON.parse(localStorage.getItem("inv-lab")||"{}");if(o.target==="sheet")labTarget="sheet";if(["40x30","50x30","50x80","custom"].includes(o.size))t50Size=o.size;if(o.w>=20&&o.w<=50)t50W=o.w;if(o.h>=10&&o.h<=150)t50H=o.h;t50Rot=!!o.rot}catch(e){}
-const saveLabPrefs=()=>{try{localStorage.setItem("inv-lab",JSON.stringify({target:labTarget,size:t50Size,w:t50W,h:t50H,rot:t50Rot}))}catch(e){}};
+let labMode="parts",labSize="m",labTarget="t50",t50Size="40x30",t50W=40,t50H=30,t50Rot=false,t50Dpi=203;
+try{const o=JSON.parse(localStorage.getItem("inv-lab")||"{}");if(o.target==="sheet")labTarget="sheet";if(["40x30","50x30","50x80","custom"].includes(o.size))t50Size=o.size;if(o.w>=20&&o.w<=50)t50W=o.w;if(o.h>=10&&o.h<=150)t50H=o.h;t50Rot=!!o.rot;if(o.dpi===300)t50Dpi=300}catch(e){}
+const saveLabPrefs=()=>{try{localStorage.setItem("inv-lab",JSON.stringify({target:labTarget,size:t50Size,w:t50W,h:t50H,rot:t50Rot,dpi:t50Dpi}))}catch(e){}};
 const labSel={parts:new Set(),locs:new Set()};
 const pendingQty={},qtyTimers={};
 let carById={},partByCode={},raceById={},setupById={},moveById={};
@@ -800,8 +801,8 @@ function labelHtml(key){
   return '<div class="lbl"><div class="lq">'+qrSvg(locUrl(l.slug))+'</div><div class="lx"><div class="lt">'+esc(l.name)+'</div><div class="lk">EMPLACEMENT</div><div class="ls">'+l.count+" pièce"+(l.count>1?"s":"")+"</div></div></div>";
 }
 /* ---------- étiquettes en image pour l'imprimante T50M Pro (203 dpi, noir et blanc) ---------- */
-const T50_DPI=203,T50_PRESETS={"40x30":[40,30],"50x30":[50,30],"50x80":[50,80]};
-const mm2px=mm=>Math.round(mm*T50_DPI/25.4);
+const T50_PRESETS={"40x30":[40,30],"50x30":[50,30],"50x80":[50,80]};
+const mm2px=mm=>Math.round(mm*t50Dpi/25.4);
 const clampN=(v,a,b)=>Math.min(b,Math.max(a,Math.round(+v)||a));
 let labFontsOk=false;
 try{document.fonts.load("700 40px 'Barlow Condensed'").then(()=>{labFontsOk=true;if(view==="labels")renderAll()}).catch(()=>{})}catch(e){}
@@ -854,7 +855,7 @@ function drawLabel(d,w,h){
   const cv=document.createElement("canvas");cv.width=w;cv.height=h;
   const ctx=cv.getContext("2d",{willReadFrequently:true});
   ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);
-  const pad=Math.max(8,Math.round(Math.min(w,h)*0.05)),land=w>=h*1.1;
+  const K=t50Dpi/203,pad=Math.max(Math.round(8*K),Math.round(Math.min(w,h)*0.05)),land=w>=h*1.1;
   /* QR : modules de taille entière pour rester nets à l'impression */
   const box=land?Math.min(h-2*pad,Math.floor(w*0.52)):Math.min(w-2*pad,Math.floor(h*0.52));
   const qb=qrBest(d.url,box);let qside=0;
@@ -867,17 +868,17 @@ function drawLabel(d,w,h){
   }
   /* texte */
   const tx=land?qx+box+pad:pad,ty=land?pad:qy+box+pad,tw=land?w-tx-pad:w-2*pad,th=land?h-2*pad:h-ty-pad;
-  if(tw<30||th<20)return cv;
+  if(tw<30*K||th<20*K)return cv;
   ctx.textBaseline="top";ctx.fillStyle="#000";ctx.textAlign=land?"left":"center";
   const x0=land?tx:tx+tw/2,title=d.title.toLocaleUpperCase("fr-CA");
-  let ts=Math.min(land?46:64,Math.floor(th*(land?0.3:0.2))),lines=[];
+  let ts=Math.min(Math.round((land?46:64)*K),Math.floor(th*(land?0.3:0.2))),lines=[];
   const maxTitleH=th*(d.extra.length?0.55:0.7);
   const words=title.split(/\s+/).filter(Boolean);
-  for(;ts>=16;ts-=2){ctx.font=LAB_F(ts);if(words.some(x=>ctx.measureText(x).width>tw))continue;lines=wrapText(ctx,title,tw);if(lines.length<=3&&lines.length*ts*1.05<=maxTitleH)break}
+  for(;ts>=Math.round(16*K);ts-=2){ctx.font=LAB_F(ts);if(words.some(x=>ctx.measureText(x).width>tw))continue;lines=wrapText(ctx,title,tw);if(lines.length<=3&&lines.length*ts*1.05<=maxTitleH)break}
   ctx.font=LAB_F(ts);lines=wrapText(ctx,title,tw);
   while(lines.length>1&&lines.length*ts*1.05>th*0.8)lines.pop();
   if(lines.length&&ctx.measureText(lines[lines.length-1]).width>tw)lines[lines.length-1]=ellipsize(ctx,lines[lines.length-1],tw);
-  const cs=Math.max(16,Math.min(Math.round(ts*0.62),34)),es=Math.max(14,Math.round(cs*0.85));
+  const cs=Math.max(Math.round(16*K),Math.min(Math.round(ts*0.62),Math.round(34*K))),es=Math.max(Math.round(14*K),Math.round(cs*0.85));
   const blocks=[];
   lines.forEach(s=>blocks.push({s,font:LAB_F(ts),hh:Math.round(ts*1.05)}));
   blocks.push({s:d.code,font:LAB_M(cs),hh:Math.round(cs*1.25),gap:Math.round(ts*0.15)});
@@ -894,7 +895,7 @@ function drawLabel(d,w,h){
 }
 const t50Cache=new Map();
 function labelPng(d,w,h){
-  const sig=[w,h,t50Rot?1:0,labFontsOk?1:0,d.title,d.code,d.extra.join("|"),d.url].join("\u0001");
+  const sig=[t50Dpi,w,h,t50Rot?1:0,labFontsOk?1:0,d.title,d.code,d.extra.join("|"),d.url].join("\u0001");
   let u=t50Cache.get(sig);if(u)return u;
   let cv=drawLabel(d,w,h);
   if(t50Rot){const c2=document.createElement("canvas");c2.width=h;c2.height=w;const x2=c2.getContext("2d");x2.translate(h,0);x2.rotate(Math.PI/2);x2.drawImage(cv,0,0);cv=c2}
@@ -907,7 +908,7 @@ const CRC_T=(()=>{const tb=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;f
 function crc32(u8,s,e){let c=0xFFFFFFFF;for(let i=s||0;i<(e===undefined?u8.length:e);i++)c=CRC_T[(c^u8[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
 /* ajoute la résolution (203 dpi) au PNG pour que l'application l'affiche à la bonne taille */
 function pngWithDpi(b){
-  const ppm=Math.round(T50_DPI/0.0254),out=new Uint8Array(b.length+21),dv=new DataView(out.buffer);
+  const ppm=Math.round(t50Dpi/0.0254),out=new Uint8Array(b.length+21),dv=new DataView(out.buffer);
   out.set(b.subarray(0,33),0);
   dv.setUint32(33,9);out.set([112,72,89,115],37);dv.setUint32(41,ppm);dv.setUint32(45,ppm);out[49]=1;
   dv.setUint32(50,crc32(out,37,50));
@@ -963,7 +964,7 @@ function labUi(){
   $("lCustom").hidden=!(t50&&t50Size==="custom");
   if(document.activeElement!==$("lW"))$("lW").value=t50W;
   if(document.activeElement!==$("lH"))$("lH").value=t50H;
-  $("lRot").checked=t50Rot;
+  $("lRot").checked=t50Rot;$("lDpi").value=String(t50Dpi);
 }
 function renderLabPrev(keys){
   const el=$("lPrev");
@@ -1574,6 +1575,7 @@ const HELP={
   racedata:"Avec l'air, le froid et le chaud, la course alimente le calculateur de pression.",
   restore:"La restauration remplace les fiches qui ont le même code et garde les autres. Les codes QR déjà imprimés restent valides.",
   labels:()=>labTarget==="t50"?"Chaque étiquette est une image noir et blanc à 203 dpi, à la taille exacte de ton rouleau, avec un code QR net. Sur le téléphone : touche Partager (ou Télécharger), enregistre les images, puis ouvre-les dans l'application Katasymbol pour les imprimer. Sur ordinateur : télécharge le ZIP, décompresse-le et importe les images dans le logiciel de l'imprimante. Si l'étiquette sort de travers, coche « Pivoter l'image » dans Réglages et sauvegarde.":(mode==="server"?"Chaque code QR ouvre la fiche de la pièce (ou la liste d'un emplacement) quand tu le scannes avec l'appareil photo de ton téléphone.":"Chaque code QR ouvre la fiche de la pièce (ou la liste d'un emplacement) quand tu le scannes avec ton téléphone connecté à Claude.")+" Le fichier téléchargé s'ouvre dans ton navigateur : imprime-le avec Cmd+P à l'échelle 100 %, puis découpe le long des pointillés.",
+  dpi:()=>"Si l'aperçu dans Katasymbol montre des petits points parasites autour du code QR ou des lettres, essaie l'autre résolution et garde celle qui est la plus nette.",
   base:()=>mode==="server"?"Par défaut, c'est l'adresse de ce serveur. Change-la seulement si tu l'ouvres sous un autre nom. Les étiquettes déjà imprimées gardent l'ancienne.":"Si tu prévois d'héberger l'application sur ton serveur, mets ici son adresse finale (https://…) avant d'imprimer. Les codes fonctionneront après le transfert. Les étiquettes déjà imprimées gardent l'ancienne adresse."
 };
 let helpBtn=null;
@@ -1824,6 +1826,7 @@ document.addEventListener("change",ev=>{
   const t=ev.target;
   if(t.dataset&&t.dataset.act==="lsel"){const s=labSel[labMode];if(t.checked)s.add(t.dataset.key);else s.delete(t.dataset.key);renderAll()}
   else if(t.id==="lSize"){if(labTarget==="t50")t50Size=t.value;else labSize=t.value;saveLabPrefs();renderAll()}
+  else if(t.id==="lDpi"){t50Dpi=t.value==="300"?300:203;saveLabPrefs();renderAll()}
   else if(t.id==="lRot"){t50Rot=t.checked;saveLabPrefs();renderAll()}
   else if(t.id==="lCar"||t.id==="fCar"||t.id==="fStock"||t.id==="rCar"||t.id==="sCar"||t.id==="rYear"||t.id==="rTrack"||t.id==="sYear"||t.id==="sTrack"||t.id==="mCar"||t.id==="mReason"||t.id==="mYear")renderAll();
   else if(t.id==="o-reason"){const o=t.value==="other";$("o-notel").textContent=o?"Précision *":"Note (facultatif)"}
