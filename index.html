@@ -501,7 +501,7 @@ const fmt=n=>(+n).toLocaleString("fr-CA",{maximumFractionDigits:2});
 const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)&&n>0?r2(n):0};
 
 /* Unités de stock */
-const UNITS={ch:{label:"ch.",name:"Chacun",step:1},boite:{label:"boîte",name:"Boîte",step:1},kg:{label:"kg",name:"Kilogramme (kg)",step:0.5},L:{label:"L",name:"Litre (L)",step:0.5}};
+const UNITS={ch:{label:"ch.",name:"Chacun",step:1},boite:{label:"boîte",name:"Boîte",step:1},kg:{label:"kg",name:"Kilogramme (kg)",step:0.5},L:{label:"L",name:"Litre (L)",step:0.5},pi:{label:"pi",name:"Pied (pi)",step:1},cm:{label:"cm",name:"Centimètre (cm)",step:1}};
 const unitOf=p=>UNITS[p.unit]||UNITS.ch;
 
 let db=null,dl=null,mode="",cars=[],parts=[],races=[],setups=[],moves=[],cfg={baseUrl:""};

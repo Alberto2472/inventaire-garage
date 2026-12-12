@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.11-2",
-  "notes": "Étiquettes T50M Pro : choix de résolution 203 ou 300 dpi pour une image plus nette dans Katasymbol.",
+  "version": "2026.12.12-1",
+  "notes": "Nouvelles unités pour les pièces : pied (pi) et centimètre (cm).",
   "files": {
     "server.js": "e6953f70e1c6246259ccf78cad6026797f9cb79b75018207134744bc5423774b",
-    "index.html": "a4d34c06798f74b68d42327aabd7bca4a23eeb45a4e1f24ac31302d25ec9d313",
+    "index.html": "66c3d5eff56511edcb38efe174cf6aa0759327a51f9a05697d6bbd76e4b17011",
     "qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
   }
 }
