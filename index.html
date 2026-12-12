@@ -1,6 +1,6 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Inventaire voiture de course</title>
-<meta name="claude:search" content="Application d'inventaire de pièces pour voitures de course. On crée des pièces avec titre, fournisseur, description, emplacement, quantité, unité de stock (chacun, boîte, kg, L) et seuil minimum, on indique sur quelles voitures elles vont, puis on génère et télécharge des étiquettes avec code QR à coller sur les emplacements de rangement. Suivi des courses et des setups de voiture, avec relevés de pyromètre (pressions de pneus, géométrie, suspension, freins, résultats et bilan), avec un calculateur de pression à froid qui prédit la pression à régler selon la température et la pression à chaud visée, et qui apprend des séances enregistrées. Fonctionne dans Claude ou sur un serveur autonome. Aussi appelé gestion de stock de garage.">
+<meta name="claude:search" content="Application d'inventaire de pièces pour voitures de course. On crée des pièces avec titre, fournisseur, description, emplacement, quantité, unité de stock (chacun, boîte, kg, L) et stock de sécurité, on indique sur quelles voitures elles vont, puis on génère et télécharge des étiquettes avec code QR à coller sur les emplacements de rangement. Suivi des courses et des setups de voiture, avec relevés de pyromètre (pressions de pneus, géométrie, suspension, freins, résultats et bilan), avec un calculateur de pression à froid qui prédit la pression à régler selon la température et la pression à chaud visée, et qui apprend des séances enregistrées. Fonctionne dans Claude ou sur un serveur autonome. Aussi appelé gestion de stock de garage.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
@@ -596,7 +596,7 @@ function qrSvg(text){
 const partUrl=code=>baseUrl()+"#p-"+code;
 const locUrl=s=>baseUrl()+"#l-"+s;
 const qty=p=>pendingQty[p.code]!==undefined?pendingQty[p.code]:p.qty;
-function stockState(p){const q=qty(p);if(q<=0)return "out";if(p.min>0&&q<=p.min)return "low";return ""}
+function stockState(p){const q=qty(p);if(q<=0)return "out";if(p.min>0&&q<p.min)return "low";return ""}
 function carChips(ids){return ids.filter(id=>carById[id]).map(id=>'<span class="chip"><i style="background:'+hue(id)+'"></i>'+esc(carById[id].name)+"</span>").join("")}
 function carNames(p){return p.carIds.filter(id=>carById[id]).map(id=>carById[id].name).join(", ")}
 function stepper(p){
@@ -714,7 +714,7 @@ function partCard(p){
   if(p.ref)meta.push("<span>Réf. "+esc(p.ref)+"</span>");
   if(p.supplier)meta.push("<span>"+esc(p.supplier)+"</span>");
   if(p.location)meta.push("<span>Empl. "+esc(p.location)+"</span>");
-  if(p.min>0)meta.push("<span>Seuil "+fmt(p.min)+" "+u.label+"</span>");
+  if(p.min>0)meta.push("<span>Sécurité "+fmt(p.min)+" "+u.label+"</span>");
   return '<article class="part"><div style="min-width:0"><a class="ptitle" href="#p-'+p.code+'">'+esc(p.title)+"</a>"+
     '<div class="meta">'+meta.join("")+"</div>"+(p.carIds.some(id=>carById[id])?'<div class="chips">'+carChips(p.carIds)+"</div>":"")+"</div>"+
     '<div style="display:grid;gap:6px;justify-items:end">'+stepper(p)+(s==="out"?'<span class="pill">Rupture</span>':s==="low"?'<span class="pill low">Stock bas</span>':"")+"</div></article>";
@@ -735,7 +735,7 @@ function renderParts(){
   else lb.hidden=true;
   const lowN=parts.filter(p=>stockState(p)).length;
   $("lowBanner").hidden=!(lowN&&fresh.parts&&!fst);
-  $("lowText").textContent=lowN+" pièce"+(lowN>1?"s":"")+" sous le seuil minimum ou en rupture.";
+  $("lowText").textContent=lowN+" pièce"+(lowN>1?"s":"")+" sous le stock de sécurité ou en rupture.";
   const old=oldData();
   $("importBanner").hidden=!(old&&db&&fresh.parts&&!importHidden);
   if(old)$("importText").textContent="Tu as "+old.length+" pièce(s) de l'ancienne version dans ce navigateur.";
@@ -756,7 +756,7 @@ function renderDetail(){
     "<dt>Fournisseur</dt><dd>"+(esc(p.supplier)||'<span class="hint">—</span>')+"</dd>"+
     "<dt>Emplacement</dt><dd>"+(p.location?'<a href="#l-'+slug(p.location)+'">'+esc(p.location)+"</a>":'<span class="hint">—</span>')+"</dd>"+
     "<dt>Stock</dt><dd>"+fmt(qty(p))+" "+u.label+"</dd>"+
-    "<dt>Seuil minimum</dt><dd>"+(p.min>0?fmt(p.min)+" "+u.label:'<span class="hint">Aucun</span>')+"</dd></dl>"+
+    "<dt>Stock de sécurité</dt><dd>"+(p.min>0?fmt(p.min)+" "+u.label:'<span class="hint">Aucun</span>')+"</dd></dl>"+
     (p.description?'<div class="desc">'+esc(p.description)+"</div>":"")+partMoves(p.code)+
     '<div class="qrbox"><div class="qr">'+qrSvg(url)+"</div><p>Code QR de cette pièce.<br>"+esc(url)+"</p></div>"+
     '<div class="acts"><button class="btn" data-act="edit" data-code="'+p.code+'" type="button">Modifier</button>'+
@@ -1008,7 +1008,7 @@ function openForm(code){
     '<div class="f full"><label for="f-loc">Emplacement</label><input id="f-loc" list="dl-loc" value="'+v("location")+'" placeholder="Bac 3, remorque…" autocomplete="off"></div>'+
     '<div class="f"><label for="f-qty">Quantité en stock</label><input id="f-qty" type="number" min="0" step="any" inputmode="decimal" value="'+(p?p.qty:1)+'"></div>'+
     '<div class="f"><label for="f-unit">Unité de stock</label><select id="f-unit">'+unitOpts+"</select></div>"+
-    '<div class="f"><label for="f-min">Seuil minimum <button class="hq" type="button" data-help="min" aria-label="Aide" aria-expanded="false">?</button></label><input id="f-min" type="number" min="0" step="any" inputmode="decimal" value="'+(p?p.min:0)+'"></div></div>'+
+    '<div class="f"><label for="f-min">Stock de sécurité <button class="hq" type="button" data-help="min" aria-label="Aide" aria-expanded="false">?</button></label><input id="f-min" type="number" min="0" step="any" inputmode="decimal" value="'+(p?p.min:0)+'"></div></div>'+
     '<div class="acts"><button class="btn pri" id="fSave" type="button">Enregistrer</button><button class="btn" id="fCancel" type="button">Annuler</button></div></div>';
   $("sheet").hidden=false;sheetSig=carsSig();newCarId="";$("f-title").focus();
 }
@@ -1570,7 +1570,7 @@ const HELP={
   fix:"Mesure les pressions dans la minute ou deux après l'arrêt, avec le même manomètre. Purge seulement jusqu'à la cible à chaud, jamais jusqu'au chiffre à froid.",
   setups:"Une fiche de réglages par voiture, par piste et par année. Duplique-la pour partir d'une base connue, par exemple pour la pluie. Touche une fiche pour voir tous les réglages.",
   setupmeta:"L'année et la piste servent aux filtres de la liste, pour retrouver un setup même après plusieurs saisons.",
-  min:"Une alerte apparaît quand la quantité descend à ce niveau ou en dessous. Laisse 0 pour ne pas être alerté.",
+  min:"La pièce apparaît dans « À réapprovisionner » seulement quand la quantité est plus basse que ce stock de sécurité. À égalité, il n'y a pas d'alerte. Laisse 0 pour ne pas être alerté.",
   pyro:"Mesure dès l'arrivée aux stands. « Intérieur » est le côté de la voiture. Le calculateur s'en sert pour ajuster ta cible à chaud.",
   racedata:"Avec l'air, le froid et le chaud, la course alimente le calculateur de pression.",
   restore:"La restauration remplace les fiches qui ont le même code et garde les autres. Les codes QR déjà imprimés restent valides.",
@@ -1609,14 +1609,14 @@ function renderHome(){
   const qa='<div class="qa"><button class="btn pri" data-act="addpart" type="button">Ajouter une pièce</button><button class="btn" data-act="addrace" type="button">Ajouter une course</button><button class="btn" data-act="addsetup" type="button">Ajouter un setup</button><button class="btn" data-act="addcar" type="button">Ajouter une voiture</button></div>';
   const tiles='<div class="tiles">'+
     '<a class="tile" href="#pieces"><span>Pièces</span><b>'+myParts.length+"</b><small>"+(sel?"pour cette voiture":"au total")+"</small></a>"+
-    '<button class="tile '+(low.length?"bad":"ok")+'" data-act="showlow" type="button"><span>Stock bas</span><b>'+low.length+"</b><small>"+(low.length?(nOut?pl(nOut,"en rupture"):"sous le seuil"):"tout est en ordre")+"</small></button>"+
+    '<button class="tile '+(low.length?"bad":"ok")+'" data-act="showlow" type="button"><span>Stock bas</span><b>'+low.length+"</b><small>"+(low.length?(nOut?pl(nOut,"en rupture"):"sous la sécurité"):"tout est en ordre")+"</small></button>"+
     '<a class="tile" href="#courses"><span>Courses</span><b>'+myRaces.length+"</b><small>"+pl(nYear,"sortie")+" en "+yr+"</small></a>"+
     '<a class="tile" href="#setups"><span>Setups</span><b>'+mySetups.length+"</b><small>"+(mySetups.length?"voir la liste":"aucun pour l'instant")+"</small></a></div>";
   const welcome=!cars.length?'<section class="card" style="margin-bottom:12px"><h2>Pour commencer</h2><p class="hint">Ajoute ta voiture, puis tes pièces. Tout le reste s\'organise autour.</p><button class="btn pri" data-act="addcar" type="button">Ajouter une voiture</button></section>':"";
   const restock='<section class="card"><h2>À réapprovisionner</h2>'+(low.length?
-    low.slice(0,6).map(p=>'<div class="hrow"><div style="min-width:0"><a class="ptitle" href="#p-'+p.code+'">'+esc(p.title)+'</a><div class="meta"><span class="code">'+p.code+"</span>"+(p.location?"<span>Empl. "+esc(p.location)+"</span>":"")+(p.min>0?"<span>Seuil "+fmt(p.min)+" "+unitOf(p).label+"</span>":"")+"</div></div>"+stepper(p)+"</div>").join("")+
+    low.slice(0,6).map(p=>'<div class="hrow"><div style="min-width:0"><a class="ptitle" href="#p-'+p.code+'">'+esc(p.title)+'</a><div class="meta"><span class="code">'+p.code+"</span>"+(p.location?"<span>Empl. "+esc(p.location)+"</span>":"")+(p.min>0?"<span>Sécurité "+fmt(p.min)+" "+unitOf(p).label+"</span>":"")+"</div></div>"+stepper(p)+"</div>").join("")+
     (low.length>6?'<div class="acts"><button class="btn sm" data-act="showlow" type="button">Voir les '+low.length+" pièces</button></div>":""):
-    '<div class="hok">✓ Aucune pièce sous le seuil.</div>')+"</section>";
+    '<div class="hok">✓ Aucune pièce sous le stock de sécurité.</div>')+"</section>";
   const lr=myRaces[0];
   const last='<section class="card"><h2>Dernière sortie</h2>'+(lr?
     '<div class="etitle">'+esc(lr.name||lr.track||"Sans titre")+'</div><div class="meta"><span>'+esc(fmtShort(lr.date))+"</span>"+(lr.track?"<span>"+esc(lr.track)+"</span>":"")+"<span>"+KINDS[lr.kind]+"</span></div>"+raceStats(lr)+
@@ -1652,7 +1652,7 @@ async function saveFile(name,data){
 }
 function csvCell(v){const s=String(v==null?"":v);return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
 function exportCsv(){
-  const rows=[["Code","Titre","Référence","Fournisseur","Description","Voitures","Emplacement","Quantité","Unité","Seuil minimum"]];
+  const rows=[["Code","Titre","Référence","Fournisseur","Description","Voitures","Emplacement","Quantité","Unité","Stock de sécurité"]];
   parts.slice().sort((a,b)=>byFr(a.title,b.title)).forEach(p=>rows.push([p.code,p.title,p.ref,p.supplier,p.description,carNames(p),p.location,p.qty,unitOf(p).label,p.min]));
   saveFile("inventaire.csv","﻿"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n"));
 }

@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.12-1",
-  "notes": "Nouvelles unités pour les pièces : pied (pi) et centimètre (cm).",
+  "version": "2026.12.12-2",
+  "notes": "À réapprovisionner : alerte seulement quand le stock est inférieur au stock de sécurité (et non égal).",
   "files": {
     "server.js": "e6953f70e1c6246259ccf78cad6026797f9cb79b75018207134744bc5423774b",
-    "index.html": "66c3d5eff56511edcb38efe174cf6aa0759327a51f9a05697d6bbd76e4b17011",
+    "index.html": "514ac441c4daf5b60116d4a12b8944feca72fa4dab210ddf4a433aacff71cd88",
     "qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
   }
 }
