@@ -29,7 +29,7 @@ a{color:inherit}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:12px}
-.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-bottom:2px}
 .brand{display:flex;align-items:center;gap:10px;font:700 1.7rem/1 var(--display);letter-spacing:.03em;text-transform:uppercase;text-decoration:none}
 .mark{width:20px;height:20px;border:2px solid var(--ink);background:conic-gradient(var(--ink) 25%,var(--surface) 0 50%,var(--ink) 0 75%,var(--surface) 0)}
 .go{display:flex;gap:6px;min-width:0}
@@ -300,7 +300,7 @@ body::before{background:var(--hdr)}
 .tabs a:hover{color:var(--hdr-ink)}
 .tabs a[aria-current="page"]{color:#fff;border-bottom-color:var(--acc)}
 .tabs .n{color:var(--hdr-mut)}
-@media (max-width:520px){.brand{font-size:1.4rem;gap:10px}.go{width:100%}.go input{width:auto;flex:1}.mark{width:20px;height:20px;background-size:10px 10px}}
+@media (max-width:520px){.brand{font-size:1.4rem;gap:10px}.mark{width:20px;height:20px;background-size:10px 10px}}
 
 main{padding-top:22px}
 h1,h2{letter-spacing:.045em}
@@ -371,11 +371,6 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-sh
 <header class="top">
   <div class="bar">
     <a class="brand" href="#accueil" aria-label="Loliche Racing, accueil"><span class="mark" aria-hidden="true"></span><span class="bt"><span class="bn">Loliche</span> <span class="br">Racing</span></span></a>
-    <form class="go" id="goForm">
-      <label class="sr" for="goCode">Code d'une pièce</label>
-      <input id="goCode" placeholder="CODE" autocomplete="off" autocapitalize="characters" maxlength="12">
-      <button class="btn" type="submit">Aller</button>
-    </form>
   </div>
   <nav class="tabs" aria-label="Sections">
     <a href="#accueil" data-tab="home">Accueil</a>
@@ -1967,7 +1962,6 @@ document.addEventListener("input",ev=>{
 document.addEventListener("toggle",ev=>{const d=ev.target;if(d&&d.dataset&&d.dataset.k){if(d.open)openSet.add(d.dataset.k);else openSet.delete(d.dataset.k)}},true);
 window.addEventListener("scroll",()=>{if(helpBtn)closeHelp()},{passive:true});
 window.addEventListener("resize",closeHelp);
-$("goForm").addEventListener("submit",ev=>{ev.preventDefault();const c=$("goCode").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");if(!c)return;$("goCode").value="";location.hash="p-"+c});
 document.addEventListener("keydown",ev=>{if(ev.key!=="Escape")return;if(helpBtn)closeHelp();else if(!$("modal").hidden)closeModal();else if(!$("sheet").hidden)closeForm()});
 
 /* ---------- données ---------- */
