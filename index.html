@@ -52,8 +52,8 @@ textarea{resize:vertical}
 .btn.sm{min-height:36px;padding:0 12px;font-size:.85rem}
 .btn.danger{color:var(--bad);border-color:var(--bad)}
 .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
-.tools #q{grid-column:1/-1}
-@media (min-width:700px){.tools{grid-template-columns:2fr 1.2fr 1.2fr}.tools #q{grid-column:auto}}
+.tools #q,.tools #fStock{grid-column:1/-1}
+@media (min-width:700px){.tools{grid-template-columns:2fr 1.2fr 1.2fr 1.2fr}.tools #q,.tools #fStock{grid-column:auto}}
 
 .note{background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .empty{color:var(--mut);padding:36px 8px;text-align:center}
@@ -317,6 +317,7 @@ details[open]>summary .chev{transform:rotate(-135deg);margin-top:10px}
     <div class="tools">
       <input id="q" type="search" placeholder="Chercher : titre, code, fournisseur…" aria-label="Chercher une pièce">
       <select id="fCar" aria-label="Filtrer par voiture"></select>
+      <select id="fLoc" aria-label="Filtrer par emplacement"></select>
       <select id="fStock" aria-label="Filtrer par stock">
         <option value="">Tous les stocks</option>
         <option value="low">Stock bas ou rupture</option>
@@ -611,10 +612,10 @@ function hay(p){return norm([p.title,p.code,p.ref,p.supplier,p.description,p.loc
 /* ---------- routage par le hash ---------- */
 function route(){
   const h=location.hash.slice(1);let m;
-  locSlug="";
+  const prevLoc=locSlug;locSlug="";
   if((m=/^p-([A-Za-z0-9]+)$/.exec(h))){view="detail";curCode=m[1].toUpperCase()}
   else if((m=/^l-([a-z0-9-]+)$/.exec(h))){view="parts";locSlug=m[1]}
-  else if(h==="pieces")view="parts";
+  else if(h==="pieces"){view="parts";if(prevLoc)$("fLoc").value=""}
   else if(h==="sorties")view="moves";
   else if(h==="voitures")view="cars";
   else if(h==="courses"||h==="pressions"){view="races";racesSub=h==="pressions"?"calc":"list"}
@@ -643,7 +644,8 @@ function renderAll(){
   });
   $("dl-sup").innerHTML=[...new Set(parts.map(p=>p.supplier.trim()).filter(Boolean))].sort(byFr).map(s=>'<option value="'+esc(s)+'">').join("");
   $("dl-loc").innerHTML=locations().map(l=>'<option value="'+esc(l.name)+'">').join("");
-  fillCarSelect($("fCar"),"Toutes les voitures",true);
+  fillCarSelect($("fCar"),"Toutes voitures",true);
+  {const lp=locations().map(l=>[l.slug,l.name+" ("+l.count+")"]);if(parts.some(p=>!p.location.trim()))lp.push(["__none","Sans emplacement"]);fillSel($("fLoc"),"Emplacements",lp)}
   fillCarSelect($("lCar"),"Toutes les voitures",false);
   fillCarSelect($("rCar"),"Toutes voitures",false);
   fillCarSelect($("sCar"),"Toutes voitures",false);
@@ -721,8 +723,11 @@ function partCard(p){
 }
 function renderParts(){
   const q=norm($("q").value),fc=$("fCar").value,fst=$("fStock").value;
+  if(locSlug&&[...$("fLoc").options].some(o=>o.value===locSlug))$("fLoc").value=locSlug;
+  const fl=$("fLoc").value||locSlug;
   const list=parts.filter(p=>{
-    if(locSlug&&slug(p.location)!==locSlug)return false;
+    if(fl==="__none"){if(p.location.trim())return false}
+    else if(fl&&slug(p.location)!==fl)return false;
     if(fc==="__none"){if(p.carIds.some(id=>carById[id]))return false}
     else if(fc&&!p.carIds.includes(fc))return false;
     if(fst==="out"&&stockState(p)!=="out")return false;
@@ -730,9 +735,7 @@ function renderParts(){
     return !q||hay(p).includes(q);
   });
   const lb=$("locBanner");
-  if(locSlug){const l=locations().find(x=>x.slug===locSlug);lb.hidden=false;
-    lb.innerHTML="<span>Emplacement : <b>"+esc(l?l.name:locSlug)+'</b></span><a class="btn sm" href="#pieces" style="display:inline-flex;align-items:center;text-decoration:none">Tout voir</a>'}
-  else lb.hidden=true;
+  lb.hidden=true;
   const lowN=parts.filter(p=>stockState(p)).length;
   $("lowBanner").hidden=!(lowN&&fresh.parts&&!fst);
   $("lowText").textContent=lowN+" pièce"+(lowN>1?"s":"")+" sous le stock de sécurité ou en rupture.";
@@ -1828,7 +1831,8 @@ document.addEventListener("change",ev=>{
   else if(t.id==="lSize"){if(labTarget==="t50")t50Size=t.value;else labSize=t.value;saveLabPrefs();renderAll()}
   else if(t.id==="lDpi"){t50Dpi=t.value==="300"?300:203;saveLabPrefs();renderAll()}
   else if(t.id==="lRot"){t50Rot=t.checked;saveLabPrefs();renderAll()}
-  else if(t.id==="lCar"||t.id==="fCar"||t.id==="fStock"||t.id==="rCar"||t.id==="sCar"||t.id==="rYear"||t.id==="rTrack"||t.id==="sYear"||t.id==="sTrack"||t.id==="mCar"||t.id==="mReason"||t.id==="mYear")renderAll();
+  else if(t.id==="fLoc"){if(locSlug){locSlug="";history.replaceState(null,"","#pieces")}renderAll()}
+  else if(t.id==="lCar"||t.id==="fCar"||t.id==="fLoc"||t.id==="fStock"||t.id==="rCar"||t.id==="sCar"||t.id==="rYear"||t.id==="rTrack"||t.id==="sYear"||t.id==="sTrack"||t.id==="mCar"||t.id==="mReason"||t.id==="mYear")renderAll();
   else if(t.id==="o-reason"){const o=t.value==="other";$("o-notel").textContent=o?"Précision *":"Note (facultatif)"}
   else if(t.id==="hCar"){homeCar=t.value;try{localStorage.setItem("inv-homecar",homeCar)}catch(e){}renderAll()}
   else if(t.id==="r-setup"){
