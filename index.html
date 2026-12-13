@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
-<title>Inventaire voiture de course</title>
+<title>Loliche Racing</title>
 <meta name="claude:search" content="Application d'inventaire de pièces pour voitures de course. On crée des pièces avec titre, fournisseur, description, emplacement, quantité, unité de stock (chacun, boîte, kg, L) et stock de sécurité, on indique sur quelles voitures elles vont, puis on génère et télécharge des étiquettes avec code QR à coller sur les emplacements de rangement. Suivi des courses et des setups de voiture, avec relevés de pyromètre (pressions de pneus, géométrie, suspension, freins, résultats et bilan), avec un calculateur de pression à froid qui prédit la pression à régler selon la température et la pression à chaud visée, et qui apprend des séances enregistrées. Fonctionne dans Claude ou sur un serveur autonome. Aussi appelé gestion de stock de garage.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -257,12 +257,120 @@ details[open]>summary .chev{transform:rotate(-135deg);margin-top:10px}
 .sz-s{--lw:50mm;--lh:25mm;--lq:21mm;--lf:3.7mm}
 .sz-m{--lw:70mm;--lh:35mm;--lq:29mm;--lf:4.9mm}
 .sz-l{--lw:100mm;--lh:50mm;--lq:42mm;--lf:7mm}
+
+/* ============ Habillage « Loliche Racing » : atelier sobre, papier chaud, en-tête graphite ============ */
+:root{
+  --bg:#f3f0ea;--surface:#ffffff;--surface2:#f7f5f1;--ink:#16191c;--mut:#686e72;--line:#e3ded5;
+  --acc:#d4440f;--acc-ink:#ffffff;--bad:#b3261e;--warn:#8f5b00;--ok:#1b7f45;
+  --hdr:#15181b;--hdr-ink:#f4f1eb;--hdr-mut:#9aa2a7;
+  --sh:0 1px 2px rgba(22,25,28,.05),0 8px 20px -12px rgba(22,25,28,.18);
+  --sh-hi:0 2px 4px rgba(22,25,28,.06),0 14px 28px -14px rgba(22,25,28,.28);
+  --r:12px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1113;--surface:#171b1e;--surface2:#1d2226;--ink:#eeebe5;--mut:#98a0a5;--line:#2a3035;
+  --acc:#ff7a45;--acc-ink:#1c0a02;--hdr:#0a0c0e;--hdr-ink:#f4f1eb;--hdr-mut:#8d959a;
+  --sh:0 1px 2px rgba(0,0,0,.4),0 10px 24px -14px rgba(0,0,0,.7);--sh-hi:0 2px 4px rgba(0,0,0,.45),0 16px 30px -14px rgba(0,0,0,.8)}}
+:root[data-theme="dark"]{
+  --bg:#0e1113;--surface:#171b1e;--surface2:#1d2226;--ink:#eeebe5;--mut:#98a0a5;--line:#2a3035;
+  --acc:#ff7a45;--acc-ink:#1c0a02;--hdr:#0a0c0e;--hdr-ink:#f4f1eb;--hdr-mut:#8d959a;
+  --sh:0 1px 2px rgba(0,0,0,.4),0 10px 24px -14px rgba(0,0,0,.7);--sh-hi:0 2px 4px rgba(0,0,0,.45),0 16px 30px -14px rgba(0,0,0,.8)}
+html{-webkit-text-size-adjust:100%}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-size:16px}
+::selection{background:var(--acc);color:var(--acc-ink)}
+
+/* En-tête graphite pleine largeur */
+body::before{background:var(--hdr)}
+.top{background:var(--hdr);color:var(--hdr-ink);border-bottom:0;padding-top:14px;
+  box-shadow:0 0 0 100vmax var(--hdr);clip-path:inset(0 -100vmax)}
+.brand{color:var(--hdr-ink);gap:12px;font-size:1.65rem;letter-spacing:.07em}
+.bt{display:inline-flex;gap:.32em;align-items:baseline;transform:skewX(-8deg);transform-origin:left bottom}
+.bn{font-weight:600}
+.br{font-weight:700;color:var(--acc)}
+.mark{width:22px;height:22px;flex:none;border:0;border-radius:5px;background:conic-gradient(#f4f1eb 25%,#15181b 0 50%,#f4f1eb 0 75%,#15181b 0) 0 0/11px 11px;
+  box-shadow:0 0 0 1.5px #f4f1eb,0 0 0 4px rgba(255,255,255,.08)}
+.go{gap:6px}
+.go input{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14);color:var(--hdr-ink);width:11ch;min-height:40px;border-radius:10px}
+.go input::placeholder{color:var(--hdr-mut)}
+.go .btn{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.16);color:var(--hdr-ink);min-height:40px;border-radius:10px}
+.go .btn:hover{background:rgba(255,255,255,.16)}
+.tabs{margin-top:10px;gap:4px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{color:var(--hdr-mut);border-bottom-width:2px;font-weight:600;letter-spacing:.02em;transition:color .15s}
+.tabs a:hover{color:var(--hdr-ink)}
+.tabs a[aria-current="page"]{color:#fff;border-bottom-color:var(--acc)}
+.tabs .n{color:var(--hdr-mut)}
+@media (max-width:520px){.brand{font-size:1.4rem;gap:10px}.go{width:100%}.go input{width:auto;flex:1}.mark{width:20px;height:20px;background-size:10px 10px}}
+
+main{padding-top:22px}
+h1,h2{letter-spacing:.045em}
+h1{font-size:2rem}
+.phead h1::before{content:"";flex:none;width:5px;height:.82em;background:var(--acc);border-radius:2px;transform:skewX(-14deg)}
+.hhead small{letter-spacing:.12em;color:var(--acc)}
+
+/* Champs et boutons */
+input,select,textarea{border-radius:10px;border-color:var(--line);background:var(--surface);transition:border-color .15s,box-shadow .15s}
+input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--ink) 28%,var(--line))}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+.btn{border-radius:10px;box-shadow:0 1px 0 rgba(22,25,28,.04);transition:background .15s,border-color .15s,box-shadow .15s,transform .05s}
+.btn:hover:not(:disabled){border-color:color-mix(in srgb,var(--ink) 35%,var(--line));box-shadow:var(--sh)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.pri{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 88%,#fff),var(--acc));border-color:color-mix(in srgb,var(--acc) 82%,#000);
+  box-shadow:0 1px 0 rgba(255,255,255,.22) inset,0 6px 14px -6px color-mix(in srgb,var(--acc) 70%,transparent)}
+.btn.pri:hover:not(:disabled){border-color:color-mix(in srgb,var(--acc) 70%,#000);box-shadow:0 1px 0 rgba(255,255,255,.22) inset,0 10px 20px -8px color-mix(in srgb,var(--acc) 80%,transparent)}
+.btn.danger:hover:not(:disabled){background:color-mix(in srgb,var(--bad) 8%,var(--surface))}
+.seg{border-radius:10px;background:var(--surface);box-shadow:0 1px 0 rgba(22,25,28,.04)}
+.seg button[aria-pressed="true"],.seg a[aria-current="page"]{background:var(--ink);color:var(--bg)}
+
+/* Cartes */
+.part,.car,.ecard,.card,.detail,.calc,.mrow,.tile,.box{border-radius:var(--r);border-color:var(--line);box-shadow:var(--sh)}
+.part{padding:14px 16px;margin-bottom:10px;transition:box-shadow .18s,border-color .18s,transform .18s}
+.part:hover{box-shadow:var(--sh-hi);border-color:color-mix(in srgb,var(--ink) 14%,var(--line))}
+.part:has(.step.out){box-shadow:inset 3px 0 0 var(--bad),var(--sh)}
+.part:has(.step.low){box-shadow:inset 3px 0 0 var(--warn),var(--sh)}
+.ptitle,.etitle{letter-spacing:.035em}
+.ptitle:hover{text-decoration:none;color:var(--acc)}
+.chip{background:var(--surface2);border-color:var(--line)}
+.step button{border-radius:10px;background:var(--surface2);transition:background .15s,border-color .15s}
+.step button:hover{background:var(--surface);border-color:var(--ink)}
+.pill{border-radius:99px;padding:1px 8px}
+.badge{border-radius:99px}
+.note,.sug{border-radius:10px;background:color-mix(in srgb,var(--acc) 6%,var(--surface2));border-color:color-mix(in srgb,var(--acc) 20%,var(--line))}
+.empty{padding:48px 12px}
+.facts dt{letter-spacing:.08em}
+.desc,.qrbox,.etxt,.rbody,.hrow,.updh{border-color:var(--line)}
+.qrbox .qr{border-radius:10px;overflow:hidden;background:#fff}
+
+/* Accueil */
+.hhead h1{font-size:2.5rem;letter-spacing:.04em}
+.tiles{gap:10px}
+.tile{padding:14px 16px;position:relative;overflow:hidden;transition:box-shadow .18s,transform .18s}
+.tile::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--line)}
+.tile.bad::before{background:var(--bad)} .tile.ok::before{background:var(--ok)}
+.tile:hover{border-color:var(--line);box-shadow:var(--sh-hi);transform:translateY(-1px)}
+.tile span{letter-spacing:.1em}
+.tile b{font-size:2.15rem;margin-top:4px}
+.card{padding:16px}
+.card h2{letter-spacing:.06em;font-size:1.1rem;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.st{border-radius:10px;background:var(--surface2)}
+
+/* Fenêtres, aide, messages */
+.modal{background:rgba(8,10,12,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.box{border-radius:16px;box-shadow:0 24px 60px -20px rgba(0,0,0,.5)}
+.hpop{border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.34)}
+.hq{background:var(--surface2)}
+.toast span{border-radius:10px;box-shadow:0 10px 28px -10px rgba(0,0,0,.5)}
+.lbar{background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.lrow,.prev,.t50grid img{border-radius:10px}
+.yh,.gh,.sgrp h3{letter-spacing:.09em}
+.tire{border-radius:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <a class="brand" href="#accueil"><span class="mark" aria-hidden="true"></span>Inventaire</a>
+    <a class="brand" href="#accueil" aria-label="Loliche Racing, accueil"><span class="mark" aria-hidden="true"></span><span class="bt"><span class="bn">Loliche</span> <span class="br">Racing</span></span></a>
     <form class="go" id="goForm">
       <label class="sr" for="goCode">Code d'une pièce</label>
       <input id="goCode" placeholder="CODE" autocomplete="off" autocapitalize="characters" maxlength="12">
@@ -646,7 +754,7 @@ function renderAll(){
   $("dl-loc").innerHTML=locations().map(l=>'<option value="'+esc(l.name)+'">').join("");
   fillCarSelect($("fCar"),"Toutes voitures",true);
   {const lp=locations().map(l=>[l.slug,l.name+" ("+l.count+")"]);if(parts.some(p=>!p.location.trim()))lp.push(["__none","Sans emplacement"]);fillSel($("fLoc"),"Emplacements",lp)}
-  fillCarSelect($("lCar"),"Toutes les voitures",false);
+  fillCarSelect($("lCar"),"Toutes voitures",false);
   fillCarSelect($("rCar"),"Toutes voitures",false);
   fillCarSelect($("sCar"),"Toutes voitures",false);
   fillCarSelect($("cCar"),"Toutes les voitures",false);

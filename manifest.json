@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.12-3",
-  "notes": "Page Pièces : filtre par emplacement (avec « Sans emplacement »).",
+  "version": "2026.12.12-4",
+  "notes": "Nouveau nom Loliche Racing et habillage plus raffiné (en-tête graphite, cartes, boutons, accueil).",
   "files": {
     "server.js": "e6953f70e1c6246259ccf78cad6026797f9cb79b75018207134744bc5423774b",
-    "index.html": "7f51a4218941fa0181775dd0aed4b78b2c7a1067ac4f017f392a8c1ba10d0b67",
+    "index.html": "a73e0d9142a581921f4c6b0cf80d0fe6227c37bfd18b9aff479be6d4e8acc5b7",
     "qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
   }
 }
