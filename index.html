@@ -364,6 +364,13 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-sh
 .lrow,.prev,.t50grid img{border-radius:10px}
 .yh,.gh,.sgrp h3{letter-spacing:.09em}
 .tire{border-radius:10px}
+.mhead{display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:4px}
+.card .mhead h2{border:0;padding:0;margin:0}
+.mtot{color:var(--mut);font-size:.9rem}.mtot b{font:700 1.1rem var(--mono);color:var(--ink)}
+.mcard{margin-bottom:12px}
+.mh{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}
+.mh b{font:700 1.15rem var(--mono)}
+.mh small{color:var(--mut);font-size:.7rem;text-transform:uppercase;letter-spacing:.1em}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -378,6 +385,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-sh
     <a href="#voitures" data-tab="cars">Voitures<span class="n" id="nCars"></span></a>
     <a href="#courses" data-tab="races">Courses<span class="n" id="nRaces"></span></a>
     <a href="#setups" data-tab="setups">Setups<span class="n" id="nSetups"></span></a>
+    <a href="#maintenance" data-tab="maint">Maintenance</a>
     <a href="#etiquettes" data-tab="labels">Étiquettes</a>
   </nav>
 </header>
@@ -386,6 +394,12 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-sh
   <div class="note" id="status" role="status" hidden></div>
 
   <section id="v-home" hidden></section>
+
+  <section id="v-maint" hidden>
+    <div class="phead"><h1>Maintenance <button class="hq" type="button" data-help="maint" aria-label="Aide" aria-expanded="false">?</button></h1><button class="btn pri" data-act="addmaint" type="button">Ajouter une maintenance</button></div>
+    <div class="filters"><select id="mtCar" aria-label="Voiture" hidden></select></div>
+    <div id="mtBody"></div>
+  </section>
 
   <section id="v-moves" hidden>
     <div class="phead"><h1>Pièces <button class="hq" type="button" data-help="moves" aria-label="Aide" aria-expanded="false">?</button></h1></div>
@@ -608,23 +622,23 @@ const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)&
 const UNITS={ch:{label:"ch.",name:"Chacun",step:1},boite:{label:"boîte",name:"Boîte",step:1},kg:{label:"kg",name:"Kilogramme (kg)",step:0.5},L:{label:"L",name:"Litre (L)",step:0.5},pi:{label:"pi",name:"Pied (pi)",step:1},cm:{label:"cm",name:"Centimètre (cm)",step:1}};
 const unitOf=p=>UNITS[p.unit]||UNITS.ch;
 
-let db=null,dl=null,mode="",cars=[],parts=[],races=[],setups=[],moves=[],cfg={baseUrl:""};
-let fresh={cars:false,parts:false,races:false,setups:false,moves:false},slow=false,dbErr=null;
+let db=null,dl=null,mode="",cars=[],parts=[],races=[],setups=[],moves=[],maint=[],cfg={baseUrl:""};
+let fresh={cars:false,parts:false,races:false,setups:false,moves:false,maint:false},slow=false,dbErr=null;
 let view="home",curCode="",locSlug="",racesSub="list",homeCar="",sheetSig="",newCarId="";
 const openSet=new Set();
 try{homeCar=localStorage.getItem("inv-homecar")||""}catch(e){}
-let editing=null,delPart=null,delCar=null,delRace=null,delSetup=null,delMove=null,editCar=null,importHidden=false,mGroup="date",outCode="";
+let editing=null,delPart=null,delCar=null,delRace=null,delSetup=null,delMove=null,delMaint=null,editMaint=null,editCar=null,importHidden=false,mGroup="date",outCode="";
 let labMode="parts",labSize="m",labTarget="t50",t50Size="40x30",t50W=40,t50H=30,t50Rot=false,t50Dpi=203;
 try{const o=JSON.parse(localStorage.getItem("inv-lab")||"{}");if(o.target==="sheet")labTarget="sheet";if(["40x30","50x30","50x80","custom"].includes(o.size))t50Size=o.size;if(o.w>=20&&o.w<=50)t50W=o.w;if(o.h>=10&&o.h<=150)t50H=o.h;t50Rot=!!o.rot;if(o.dpi===300)t50Dpi=300}catch(e){}
 const saveLabPrefs=()=>{try{localStorage.setItem("inv-lab",JSON.stringify({target:labTarget,size:t50Size,w:t50W,h:t50H,rot:t50Rot,dpi:t50Dpi}))}catch(e){}};
 const labSel={parts:new Set(),locs:new Set()};
 const pendingQty={},qtyTimers={};
-let carById={},partByCode={},raceById={},setupById={},moveById={};
+let carById={},partByCode={},raceById={},setupById={},moveById={},maintById={};
 
 /* ---------- stockage : deux adaptateurs, même interface ---------- */
 /* 1) Dans Claude : base de données de l'artifact.  2) Sur un serveur : API HTTP de server.js (dossier api/). */
 function httpDb(){
-  let rev=-1,state={cars:{},parts:{},races:{},setups:{},moves:{},config:{}},loaded=false,fails=0,flagged=false;
+  let rev=-1,state={cars:{},parts:{},races:{},setups:{},moves:{},maint:{},config:{}},loaded=false,fails=0,flagged=false;
   const subs=[],meta={fromCache:false,hasPendingWrites:false};
   async function api(method,path,body){
     const r=await fetch("api/"+path,{method,cache:"no-store",headers:body!==undefined?{"Content-Type":"application/json"}:{},body:body!==undefined?JSON.stringify(body):undefined});
@@ -640,7 +654,7 @@ function httpDb(){
   async function pull(force){
     const d=await api("GET","data?rev="+(force?-1:rev));
     if(d.unchanged)return;
-    rev=d.rev;state={cars:d.cars||{},parts:d.parts||{},races:d.races||{},setups:d.setups||{},moves:d.moves||{},config:d.config||{}};loaded=true;emit();
+    rev=d.rev;state={cars:d.cars||{},parts:d.parts||{},races:d.races||{},setups:d.setups||{},moves:d.moves||{},maint:d.maint||{},config:d.config||{}};loaded=true;emit();
   }
   function sub(coll,id,next,err){
     const s={coll,id,next,err};subs.push(s);
@@ -723,9 +737,10 @@ function route(){
   else if(h==="voitures")view="cars";
   else if(h==="courses"||h==="pressions"){view="races";racesSub=h==="pressions"?"calc":"list"}
   else if(h==="setups")view="setups";
+  else if(h==="maintenance")view="maint";
   else if(h==="etiquettes")view="labels";
   else view="home";
-  delPart=null;delCar=null;delRace=null;delSetup=null;delMove=null;closeForm();closeModal();closeHelp();renderAll();
+  delPart=null;delCar=null;delRace=null;delSetup=null;delMove=null;delMaint=null;closeForm();closeModal();closeHelp();renderAll();
   try{window.scrollTo(0,0)}catch(e){}
 }
 window.addEventListener("hashchange",route);
@@ -736,6 +751,7 @@ function renderAll(){
   raceById={};races.forEach(r=>raceById[r.id]=r);
   setupById={};setups.forEach(s=>setupById[s.id]=s);
   moveById={};moves.forEach(m=>moveById[m.id]=m);
+  maintById={};maint.forEach(m=>maintById[m.id]=m);
   partByCode={};parts.forEach(p=>partByCode[p.code]=p);
   $("nParts").textContent=fresh.parts?parts.length:"";
   $("nCars").textContent=fresh.cars?cars.length:"";
@@ -752,6 +768,7 @@ function renderAll(){
   fillCarSelect($("lCar"),"Toutes voitures",false);
   fillCarSelect($("rCar"),"Toutes voitures",false);
   fillCarSelect($("sCar"),"Toutes voitures",false);
+  fillCarSelect($("mtCar"),"Toutes voitures",false);$("mtCar").hidden=cars.length<2;
   fillCarSelect($("cCar"),"Toutes les voitures",false);
   fillFilters();
   $("dl-track").innerHTML=[...new Set(races.concat(setups).map(r=>r.track.trim()).filter(Boolean))].sort(byFr).map(s=>'<option value="'+esc(s)+'">').join("");
@@ -762,9 +779,10 @@ function renderAll(){
   st.hidden=!msg;st.textContent=msg;
   $("v-home").hidden=view!=="home";$("v-moves").hidden=view!=="moves";$("v-parts").hidden=view!=="parts";$("v-detail").hidden=view!=="detail";
   $("v-cars").hidden=view!=="cars";$("v-labels").hidden=view!=="labels";
-  $("v-races").hidden=view!=="races";$("v-setups").hidden=view!=="setups";
+  $("v-races").hidden=view!=="races";$("v-setups").hidden=view!=="setups";$("v-maint").hidden=view!=="maint";
   if(view==="home")renderHome();
   else if(view==="moves")renderMoves();
+  else if(view==="maint")renderMaint();
   else if(view==="parts")renderParts();
   else if(view==="detail")renderDetail();
   else if(view==="cars")renderCars();
@@ -888,7 +906,7 @@ function openCarModal(id){
     '<div class="acts"><button class="btn pri" type="submit">Enregistrer</button><button class="btn" id="mCancel" type="button">Annuler</button></div></form>';
   $("modal").hidden=false;$("carName").focus();
 }
-function closeModal(){$("modal").hidden=true;$("modal").innerHTML="";editCar=null}
+function closeModal(){$("modal").hidden=true;$("modal").innerHTML="";editCar=null;editMaint=null}
 function labelItems(){
   const q=norm($("lQ").value);
   if(labMode==="parts"){
@@ -1394,10 +1412,10 @@ function raceCard(r){
   const rise=["f","r"].map(a=>{const d=AXLES[a].filter(c=>r.cold[c]!=null&&r.hotp[c]!=null).map(c=>r.hotp[c]-r.cold[c]);return d.length?(a==="f"?"AV":"AR")+" "+(avg(d)>=0?"+":"")+fp(avg(d)):""}).filter(Boolean).join(" · ");
   const pyTxt=CORNERS.filter(([c])=>pyroTire(r.pyro[c])).map(([c,l])=>l+" "+[r.pyro[c].i,r.pyro[c].m,r.pyro[c].o].map(x=>fp(x,0)).join("/")).join(" · ");
   const pyV=["f","r"].map(a=>{const y=pyroAxle(r.pyro,a);return y?(a==="f"?"AV":"AR")+" "+(y.k==="ok"?"bien réparti":y.k==="high"?"centre trop chaud (+"+fp(y.d,0)+" °C)":"bords trop chauds ("+fp(y.d,0)+" °C)"):""}).filter(Boolean).join(" · ");
-  const facts=row("Conditions",r.cond)+row("Températures",temps)+row("À froid (psi)",f4(r.cold))+row("À chaud (psi)",f4(r.hotp)||r.hot)+row("Montée (psi)",rise)+row("Pyro (°C)",pyTxt)+row("Bilan pyro",pyV)+row("Tours",r.laps);
+  const facts=row("Conditions",r.cond)+row("Températures",temps)+row("À froid (psi)",f4(r.cold))+row("À chaud (psi)",f4(r.hotp)||r.hot)+row("Montée (psi)",rise)+row("Pyro (°C)",pyTxt)+row("Bilan pyro",pyV)+row("Tours",r.laps)+row("Heures en piste",r.hours>0?fmtH(r.hours):"");
   const feeds=samples([r]).length>0;
   return '<details class="ecard" data-k="'+esc(k)+'"'+(openSet.has(k)?" open":"")+'><summary><div class="rtop"><div style="min-width:0"><div class="etitle">'+esc(r.name||r.track||"Sans titre")+'</div>'+
-    '<div class="meta"><span>'+esc(fmtShort(r.date))+"</span>"+(r.track?"<span>"+esc(r.track)+"</span>":"")+"<span>"+KINDS[r.kind]+"</span></div></div><span class=\"chev\" aria-hidden=\"true\"></span></div>"+
+    '<div class="meta"><span>'+esc(fmtShort(r.date))+"</span>"+(r.track?"<span>"+esc(r.track)+"</span>":"")+"<span>"+KINDS[r.kind]+"</span>"+(r.hours>0?"<span>"+fmtH(r.hours)+"</span>":"")+"</div></div><span class=\"chev\" aria-hidden=\"true\"></span></div>"+
     raceStats(r)+(carById[r.carId]||s?'<div class="chips">'+carChip(r.carId)+(s?'<span class="chip">Setup : '+esc(s.name)+"</span>":"")+"</div>":"")+"</summary>"+
     '<div class="rbody">'+(facts?'<dl class="facts">'+facts+"</dl>":"")+(feeds?'<div class="chips"><span class="chip">Alimente le calcul des pressions</span></div>':"")+(r.notes?'<div class="etxt">'+esc(r.notes)+"</div>":"")+
     '<div class="acts">'+btn("editrace",r.id,"Modifier")+btn("delrace",r.id,delRace===r.id?"Confirmer la suppression":"Supprimer","danger")+"</div></div></details>";
@@ -1467,6 +1485,7 @@ function openRaceForm(id,pre){
     '<div class="f"><label for="r-pos">Position</label><input id="r-pos" value="'+v("pos")+'" placeholder="3e sur 14" autocomplete="off"></div>'+
     '<div class="f"><label for="r-best">Meilleur tour</label><input id="r-best" value="'+v("best")+'" placeholder="1:32.450" autocomplete="off"></div>'+
     '<div class="f"><label for="r-laps">Nombre de tours</label><input id="r-laps" value="'+v("laps")+'" inputmode="numeric" autocomplete="off"></div>'+
+    '<div class="f"><label for="r-hours">Heures en piste</label><input id="r-hours" inputmode="decimal" value="'+nv(r?r.hours:null)+'" placeholder="1,5" autocomplete="off"></div>'+
     '<h3 class="gh">Températures et pressions <button class="hq" type="button" data-help="racedata" aria-label="Aide" aria-expanded="false">?</button></h3>'+
     '<div class="f"><label for="r-air">Air (°C)</label><input id="r-air" inputmode="decimal" value="'+nv(r?r.airT:pre.airT)+'" placeholder="22" autocomplete="off"></div>'+
     '<div class="f"><label for="r-trk">Piste (°C)</label><input id="r-trk" inputmode="decimal" value="'+nv(r?r.trackT:pre.trackT)+'" placeholder="35" autocomplete="off"></div>'+
@@ -1484,12 +1503,13 @@ async function saveRace(){
   for(const id of numIds){const t=g(id);if(t&&!fstrict(t)){$(id).focus();toast("Entre un nombre valide (ex. 34 ou 34,5).");return}}
   const rg=(a,b)=>{for(const id of a){const t=g(id);if(t){const n=fnum(t);if(n<b[0]||n>b[1]){$(id).focus();toast("Valeur hors limites ("+b[0]+" à "+b[1]+").");return false}}}return true};
   if(!rg(["r-air","r-trk"],[-40,80])||!rg(numIds.slice(2),[0,100]))return;
+  {const th=g("r-hours");if(th&&(!fstrict(th)||fnum(th)<0||fnum(th)>48)){$("r-hours").focus();toast("Entre les heures en piste (ex. 1,5).");return}}
   const pyIds=[];CORNERS.forEach(([k])=>["i","m","o"].forEach(s=>pyIds.push("r-y-"+k+s)));
   for(const id of pyIds){const t=g(id);if(t){if(!fstrict(t)){$(id).focus();toast("Entre un nombre valide (ex. 78 ou 78,5).");return}const n=fnum(t);if(n<-20||n>600){$(id).focus();toast("Température hors limites.");return}}}
   const PY=()=>{const o={};CORNERS.forEach(([k])=>{o[k]={};["i","m","o"].forEach(s=>{o[k][s]=fnum(g("r-y-"+k+s))})});return o};
   const P=pfx=>{const o={};CORNERS.forEach(([k])=>{o[k]=fnum(g("r-"+pfx+"-"+k))});return o};
   const data={name:g("r-name"),track:g("r-track"),date:$("r-date").value,kind:$("r-kind").value,carId:$("r-car").value,setupId:$("r-setup").value,
-    cond:g("r-cond"),pos:g("r-pos"),best:g("r-best"),laps:g("r-laps"),airT:fnum(g("r-air")),trackT:fnum(g("r-trk")),cold:P("c"),hotp:P("h"),pyro:PY(),pyroU:$("r-pu").value==="F"?"F":"C",notes:g("r-notes"),updatedAt:nowIso()};
+    cond:g("r-cond"),pos:g("r-pos"),best:g("r-best"),laps:g("r-laps"),hours:fnum(g("r-hours")),airT:fnum(g("r-air")),trackT:fnum(g("r-trk")),cold:P("c"),hotp:P("h"),pyro:PY(),pyroU:$("r-pu").value==="F"?"F":"C",notes:g("r-notes"),updatedAt:nowIso()};
   if(!data.name&&!data.track){$("r-name").focus();toast("Indique un événement ou un circuit.");return}
   $("rSave").disabled=true;
   try{
@@ -1669,6 +1689,7 @@ function exportMoves(){
 
 /* ---------- aide (?) ---------- */
 const HELP={
+  maint:"Note chaque entretien de la voiture (huile, freins, pneus…). L'application additionne les « Heures en piste » inscrites dans tes courses depuis la date de la dernière maintenance de chaque type. Une course faite le jour même de la maintenance n'est pas comptée.",
   moves:"Chaque fois que tu retires une pièce du stock avec le bouton −, l'application demande la quantité, la voiture et le motif. Ce rapport liste toutes ces sorties. Une baisse de quantité faite dans « Modifier la pièce » est notée « Correction d'inventaire ». Tu peux annuler une sortie : la quantité revient en stock.",
   cars:"Ajoute chaque voiture une fois. Ensuite, coche celles sur lesquelles va chaque pièce.",
   races:"Garde une trace de chaque sortie : circuit, conditions, pressions, résultats, setup utilisé et ce qu'il faut changer la prochaine fois. Touche une sortie pour voir son détail.",
@@ -1701,7 +1722,7 @@ function openHelp(b){
 /* ---------- accueil (tableau de bord) ---------- */
 function renderHome(){
   const el=$("v-home");
-  if(!(fresh.cars&&fresh.parts&&fresh.races&&fresh.setups&&fresh.moves)){el.innerHTML=dbErr?"":'<div class="empty">Chargement…</div>';return}
+  if(!(fresh.cars&&fresh.parts&&fresh.races&&fresh.setups&&fresh.moves&&fresh.maint)){el.innerHTML=dbErr?"":'<div class="empty">Chargement…</div>';return}
   if(homeCar&&!carById[homeCar])homeCar="";
   const sel=cars.length>1?homeCar:"";
   const tc=sel?carById[sel]:(cars.length===1?cars[0]:null);
@@ -1712,7 +1733,7 @@ function renderHome(){
   const yr=new Date().getFullYear(),nYear=myRaces.filter(r=>raceYear(r)===yr).length,nOut=low.filter(p=>stockState(p)==="out").length;
   const head='<div class="hhead"><div style="min-width:0"><small>Voiture</small><h1>'+(tc?esc(tc.name):(cars.length?"Toutes les voitures":"Bienvenue"))+"</h1>"+(tc&&tc.note?'<div class="hint" style="margin:2px 0 0">'+esc(tc.note)+"</div>":"")+"</div>"+
     (cars.length>1?'<select id="hCar" aria-label="Voiture affichée"><option value="">Toutes les voitures</option>'+cars.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===sel?" selected":"")+">"+esc(c.name)+"</option>").join("")+"</select>":"")+"</div>";
-  const qa='<div class="qa"><button class="btn pri" data-act="addpart" type="button">Ajouter une pièce</button><button class="btn" data-act="addrace" type="button">Ajouter une course</button><button class="btn" data-act="addsetup" type="button">Ajouter un setup</button><button class="btn" data-act="addcar" type="button">Ajouter une voiture</button></div>';
+  const qa='<div class="qa"><button class="btn pri" data-act="addpart" type="button">Ajouter une pièce</button><button class="btn" data-act="addrace" type="button">Ajouter une course</button><button class="btn" data-act="addsetup" type="button">Ajouter un setup</button><button class="btn" data-act="addmaint" type="button">Ajouter une maintenance</button><button class="btn" data-act="addcar" type="button">Ajouter une voiture</button></div>';
   const tiles='<div class="tiles">'+
     '<a class="tile" href="#pieces"><span>Pièces</span><b>'+myParts.length+"</b><small>"+(sel?"pour cette voiture":"au total")+"</small></a>"+
     '<button class="tile '+(low.length?"bad":"ok")+'" data-act="showlow" type="button"><span>Stock bas</span><b>'+low.length+"</b><small>"+(low.length?(nOut?pl(nOut,"en rupture"):"sous la sécurité"):"tout est en ordre")+"</small></button>"+
@@ -1739,7 +1760,100 @@ function renderHome(){
   const ms=moves.filter(m=>!sel||m.carId===sel).sort((a,b)=>b.date.localeCompare(a.date)||String(b.at).localeCompare(String(a.at))).slice(0,5);
   const outs='<section class="card"><h2>Dernières sorties</h2>'+(ms.length?ms.map(m=>'<div class="hrow"><div style="min-width:0"><b>'+esc(m.title||m.code)+'</b><div class="meta"><span>'+esc(fmtShort(m.date))+"</span><span>"+esc(mCarName(m))+"</span><span>"+esc(reasonName(m.reason))+'</span></div></div><span class="mqty">−'+fmt(m.qty)+" "+(UNITS[m.unit]||UNITS.ch).label+"</span></div>").join("")+'<div class="acts"><a class="btn sm" href="#sorties">Voir le rapport</a></div>':
     '<div class="empty">Aucune sortie notée pour l\'instant.</div>')+"</section>";
-  el.innerHTML=head+welcome+qa+tiles+'<div class="hgrid">'+restock+last+outs+laps+sets+"</div>";
+  el.innerHTML=head+welcome+qa+tiles+'<div class="hgrid">'+restock+(cars.length?maintHomeCard(sel):"")+last+outs+laps+sets+"</div>";
+}
+
+
+/* ---------- maintenance et heures en piste ---------- */
+const MTYPES=[["oil","Huile moteur"],["oilf","Filtre à huile"],["brakef","Liquide de frein"],["pads","Plaquettes de frein"],["rotors","Disques de frein"],["tires","Pneus"],["align","Alignement"],["coolant","Liquide de refroidissement"],["belt","Courroie et accessoires"],["plugs","Bougies"],["trans","Huile de boîte et différentiel"],["airf","Filtre à air"],["insp","Inspection générale"],["other","Autre (préciser)"]];
+const fmtH=n=>fmt(n)+" h";
+const normMaint=d=>{const x=d.data()||{};return{id:d.id,carId:S(x.carId),carName:S(x.carName),type:S(x.type),label:S(x.label),date:S(x.date),note:S(x.note),at:S(x.at),raw:x}};
+const mtName=m=>{if(m.type==="other")return m.label||"Autre";const k=MTYPES.find(x=>x[0]===m.type);return k?k[1]:(m.label||m.type||"Maintenance")};
+const mtKey=m=>m.type==="other"?"other:"+m.label.trim().toLowerCase():m.type;
+const mtCarName=m=>carById[m.carId]?carById[m.carId].name:(m.carName||"Voiture supprimée");
+/* heures en piste d'une voiture après une date (exclue) et jusqu'à aujourd'hui ; n = nombre de sorties */
+function raceHours(carId,after){
+  const today=todayStr();let h=0,n=0;
+  races.forEach(r=>{if(r.carId!==carId||!r.date||r.date>today||(after&&r.date<=after))return;if(r.hours>0)h+=r.hours;n++});
+  return{h:r2(h),n};
+}
+function maintLatest(carId){
+  const seen=new Map();
+  maint.filter(m=>m.carId===carId).sort(byRecent).forEach(m=>{const k=mtKey(m);if(!seen.has(k))seen.set(k,m)});
+  return [...seen.values()].map(m=>({m,s:raceHours(carId,m.date)})).sort((a,b)=>b.s.h-a.s.h||byRecent(a.m,b.m));
+}
+const mtSince=x=>'<span class="mh"><b>'+fmtH(x.s.h)+"</b><small>depuis</small></span>";
+function mtLine(x,showCar){
+  return '<div class="hrow"><div style="min-width:0"><b>'+esc(mtName(x.m))+'</b><div class="meta">'+(showCar?"<span>"+esc(mtCarName(x.m))+"</span>":"")+"<span>Dernière : "+esc(fmtShort(x.m.date))+"</span><span>"+pl(x.s.n,"sortie")+"</span></div></div>"+mtSince(x)+"</div>";
+}
+function maintCard(c){
+  const tot=raceHours(c.id,""),rows=maintLatest(c.id);
+  const hasH=races.some(r=>r.carId===c.id&&r.hours>0),hasR=races.some(r=>r.carId===c.id);
+  return '<section class="card mcard"><div class="mhead"><h2>'+esc(c.name)+'</h2><span class="mtot"><b>'+fmtH(tot.h)+"</b> en piste au total</span></div>"+
+    (rows.length?rows.map(x=>mtLine(x,false)).join(""):'<div class="hint" style="margin:8px 0">Aucune maintenance notée pour cette voiture.</div>')+
+    (hasR&&!hasH?'<p class="hint">Ajoute les « Heures en piste » dans tes courses pour que le compte se fasse.</p>':"")+
+    '<div class="acts"><button class="btn sm" data-act="addmaint" data-id="'+esc(c.id)+'" type="button">Ajouter une maintenance</button></div></section>';
+}
+function maintRow(m){
+  const s=raceHours(m.carId,m.date);
+  return '<article class="mrow"><div class="mtop"><div style="min-width:0"><span class="ptitle">'+esc(mtName(m))+'</span><div class="meta"><span>'+esc(fmtShort(m.date))+"</span></div></div>"+mtSince({s})+"</div>"+
+    '<div class="chips"><span class="chip"><i style="background:'+hue(m.carId)+'"></i>'+esc(mtCarName(m))+'</span><span class="chip">'+pl(s.n,"sortie")+" depuis</span></div>"+
+    (m.note?'<div class="etxt" style="margin-top:8px;padding-top:8px">'+esc(m.note)+"</div>":"")+
+    '<div class="acts" style="margin-top:10px">'+btn("editmaint",m.id,"Modifier")+btn("delmaint",m.id,delMaint===m.id?"Confirmer la suppression":"Supprimer","danger")+"</div></article>";
+}
+function renderMaint(){
+  const el=$("mtBody");
+  if(!(fresh.cars&&fresh.races&&fresh.maint)){el.innerHTML=dbErr?"":'<div class="empty">Chargement…</div>';return}
+  if(!cars.length){el.innerHTML='<div class="empty">Ajoute d\'abord ta voiture.<br><button class="btn pri" data-act="addcar" type="button">Ajouter une voiture</button></div>';return}
+  const fc=cars.length>1?$("mtCar").value:"";
+  const logs=maint.filter(m=>!fc||m.carId===fc).sort(byRecent);
+  el.innerHTML=cars.filter(c=>!fc||c.id===fc).map(maintCard).join("")+
+    '<h3 class="yh">Historique<span>'+pl(logs.length,"entrée")+"</span></h3>"+
+    (logs.length?logs.map(maintRow).join(""):'<div class="empty">Aucune maintenance notée pour l\'instant.</div>');
+}
+function maintHomeCard(sel){
+  const cs=sel?[carById[sel]]:cars,rows=[];
+  cs.forEach(c=>maintLatest(c.id).forEach(x=>rows.push(x)));
+  rows.sort((a,b)=>b.s.h-a.s.h||byRecent(a.m,b.m));
+  return '<section class="card"><h2>Maintenance</h2>'+(rows.length?rows.slice(0,4).map(x=>mtLine(x,cars.length>1&&!sel)).join(""):'<div class="empty">Aucune maintenance notée pour l\'instant.</div>')+
+    '<div class="acts"><button class="btn sm" data-act="addmaint" data-id="'+esc(sel)+'" type="button">Ajouter une maintenance</button><a class="btn sm" href="#maintenance">Voir tout</a></div></section>';
+}
+function openMaintModal(id,carPre){
+  if(!db)return;
+  const m=id?maintById[id]:null;if(id&&!m)return;
+  editMaint=m?m.id:null;
+  const dc=m?m.carId:(carPre&&carById[carPre]?carPre:(cars.length===1?cars[0].id:(homeCar&&carById[homeCar]?homeCar:"")));
+  const carSel='<option value="">Choisir…</option>'+cars.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===dc?" selected":"")+">"+esc(c.name)+"</option>").join("");
+  const typeSel='<option value="">Choisir…</option>'+MTYPES.map(k=>'<option value="'+k[0]+'"'+(m&&m.type===k[0]?" selected":"")+">"+k[1]+"</option>").join("");
+  $("modal").innerHTML='<form class="box" id="maintForm" novalidate aria-labelledby="mT"><h2 id="mT">'+(m?"Modifier la maintenance":"Ajouter une maintenance")+"</h2>"+
+    '<div class="grid">'+
+    '<div class="f"><label for="mt-car">Voiture *</label><select id="mt-car">'+carSel+"</select></div>"+
+    '<div class="f"><label for="mt-type">Maintenance *</label><select id="mt-type">'+typeSel+"</select></div>"+
+    '<div class="f" id="mt-labelf"'+(m&&m.type==="other"?"":" hidden")+'><label for="mt-label">Précise *</label><input id="mt-label" maxlength="60" value="'+esc(m?m.label:"")+'" autocomplete="off"></div>'+
+    '<div class="f"><label for="mt-date">Date</label><input id="mt-date" type="date" value="'+esc(m?m.date:todayStr())+'"></div>'+
+    '<div class="f"><label for="mt-note">Note (facultatif)</label><textarea id="mt-note" rows="3" maxlength="400" placeholder="Produit utilisé, pièces changées, observations…">'+esc(m?m.note:"")+"</textarea></div></div>"+
+    '<div class="acts"><button class="btn pri" id="mtSave" type="submit">Enregistrer</button><button class="btn" id="mCancel" type="button">Annuler</button></div></form>';
+  $("modal").hidden=false;$(dc?"mt-type":"mt-car").focus();
+}
+async function saveMaint(){
+  if(!db){toast("Enregistrement impossible ici.");return}
+  const g=i=>$(i).value.trim();
+  const carId=g("mt-car");if(!carId||!carById[carId]){$("mt-car").focus();toast("Choisis la voiture.");return}
+  const type=g("mt-type");if(!type){$("mt-type").focus();toast("Choisis le type de maintenance.");return}
+  const label=g("mt-label");if(type==="other"&&!label){$("mt-label").focus();toast("Précise la maintenance.");return}
+  const date=$("mt-date").value;if(!date){$("mt-date").focus();toast("Indique la date.");return}
+  const data={carId,carName:carById[carId].name,type,label:type==="other"?label:"",date,note:g("mt-note"),updatedAt:nowIso()};
+  $("mtSave").disabled=true;
+  try{
+    if(editMaint)await db.doc("maint/"+editMaint).update(data);
+    else{data.at=data.updatedAt;await db.collection("maint").add(data)}
+    closeModal();toast("Maintenance enregistrée.");
+  }catch(e){const b=$("mtSave");if(b)b.disabled=false;toast("Enregistrement impossible.")}
+}
+async function removeMaint(id){
+  if(!maintById[id]||!db)return;
+  if(delMaint!==id){delMaint=id;renderAll();return}
+  try{await db.doc("maint/"+id).delete();delMaint=null;toast("Maintenance supprimée.")}catch(e){toast("Suppression impossible.")}
 }
 
 /* ---------- fichiers : CSV, étiquettes, sauvegarde ---------- */
@@ -1775,9 +1889,9 @@ function exportLabels(){
   saveFile(labMode==="parts"?"etiquettes-pieces.html":"etiquettes-emplacements.html",doc);
 }
 function exportBackup(){
-  const o={format:"inventaire-v1",exportedAt:nowIso(),cars:{},parts:{},races:{},setups:{},moves:{}};
+  const o={format:"inventaire-v1",exportedAt:nowIso(),cars:{},parts:{},races:{},setups:{},moves:{},maint:{}};
   cars.forEach(c=>o.cars[c.id]=c.raw);parts.forEach(p=>o.parts[p.code]=p.raw);
-  races.forEach(r=>o.races[r.id]=r.raw);setups.forEach(s=>o.setups[s.id]=s.raw);moves.forEach(m=>o.moves[m.id]=m.raw);
+  races.forEach(r=>o.races[r.id]=r.raw);setups.forEach(s=>o.setups[s.id]=s.raw);moves.forEach(m=>o.moves[m.id]=m.raw);maint.forEach(m=>o.maint[m.id]=m.raw);
   saveFile("inventaire-sauvegarde-"+nowIso().slice(0,10)+".json",JSON.stringify(o,null,1));
 }
 const ID_RE=/^[A-Za-z0-9_-]{1,64}$/;
@@ -1791,6 +1905,7 @@ async function restoreBackup(file){
   const rs=Object.entries(o.races||{}).filter(([id,d])=>ID_RE.test(id)&&d&&typeof d==="object");
   const ss=Object.entries(o.setups||{}).filter(([id,d])=>ID_RE.test(id)&&d&&typeof d==="object");
   const mv=Object.entries(o.moves||{}).filter(([id,d])=>ID_RE.test(id)&&d&&typeof d==="object");
+  const mtn=Object.entries(o.maint||{}).filter(([id,d])=>ID_RE.test(id)&&d&&typeof d==="object");
   toast("Restauration en cours…");
   try{
     for(const [id,d] of cs)await db.doc("cars/"+id).set(d);
@@ -1798,6 +1913,7 @@ async function restoreBackup(file){
     for(const [id,d] of ss)await db.doc("setups/"+id).set(d);
     for(const [id,d] of rs)await db.doc("races/"+id).set(d);
     for(const [id,d] of mv)await db.doc("moves/"+id).set(d);
+    for(const [id,d] of mtn)await db.doc("maint/"+id).set(d);
     toast(ps.length+" pièce(s), "+cs.length+" voiture(s), "+ss.length+" setup(s) et "+rs.length+" course(s) restaurés.");
   }catch(e){toast("Restauration interrompue. Relance-la pour terminer.")}
 }
@@ -1878,6 +1994,9 @@ document.addEventListener("click",ev=>{
     else if(a==="editcar")openCarModal(b.dataset.id);
     else if(a==="addcar")openCarModal(null);
     else if(a==="undomove")undoMove(b.dataset.id);
+    else if(a==="addmaint")openMaintModal(null,b.dataset.id||"");
+    else if(a==="editmaint")openMaintModal(b.dataset.id);
+    else if(a==="delmaint")removeMaint(b.dataset.id);
     else if(a==="mgroup"){mGroup=b.dataset.g;renderAll()}
     else if(a==="mreset"){["mCar","mReason","mYear"].forEach(i=>{$(i).value=""});$("mQ").value="";renderAll()}
     else if(a==="addpart")openForm(null);
@@ -1935,7 +2054,8 @@ document.addEventListener("change",ev=>{
   else if(t.id==="lDpi"){t50Dpi=t.value==="300"?300:203;saveLabPrefs();renderAll()}
   else if(t.id==="lRot"){t50Rot=t.checked;saveLabPrefs();renderAll()}
   else if(t.id==="fLoc"){if(locSlug){locSlug="";history.replaceState(null,"","#pieces")}renderAll()}
-  else if(t.id==="lCar"||t.id==="fCar"||t.id==="fLoc"||t.id==="fStock"||t.id==="rCar"||t.id==="sCar"||t.id==="rYear"||t.id==="rTrack"||t.id==="sYear"||t.id==="sTrack"||t.id==="mCar"||t.id==="mReason"||t.id==="mYear")renderAll();
+  else if(t.id==="lCar"||t.id==="fCar"||t.id==="fLoc"||t.id==="fStock"||t.id==="rCar"||t.id==="sCar"||t.id==="rYear"||t.id==="rTrack"||t.id==="sYear"||t.id==="sTrack"||t.id==="mCar"||t.id==="mtCar"||t.id==="mReason"||t.id==="mYear")renderAll();
+  else if(t.id==="mt-type"){$("mt-labelf").hidden=t.value!=="other"}
   else if(t.id==="o-reason"){const o=t.value==="other";$("o-notel").textContent=o?"Précision *":"Note (facultatif)"}
   else if(t.id==="hCar"){homeCar=t.value;try{localStorage.setItem("inv-homecar",homeCar)}catch(e){}renderAll()}
   else if(t.id==="r-setup"){
@@ -1953,7 +2073,7 @@ document.addEventListener("change",ev=>{
 });
 $("q").addEventListener("input",renderParts);
 document.addEventListener("input",ev=>{const t=ev.target;if(t&&t.closest&&t.closest("#calc")){saveCalcPrefs();updateCalc()}});
-document.addEventListener("submit",ev=>{if(!ev.target)return;if(ev.target.id==="carForm"){ev.preventDefault();saveCar()}else if(ev.target.id==="outForm"){ev.preventDefault();saveOut()}});
+document.addEventListener("submit",ev=>{if(!ev.target)return;if(ev.target.id==="carForm"){ev.preventDefault();saveCar()}else if(ev.target.id==="outForm"){ev.preventDefault();saveOut()}else if(ev.target.id==="maintForm"){ev.preventDefault();saveMaint()}});
 document.addEventListener("input",ev=>{
   const t=ev.target;if(!t)return;
   if(t.id==="lQ"||t.id==="mQ")renderAll();
@@ -1967,7 +2087,7 @@ document.addEventListener("keydown",ev=>{if(ev.key!=="Escape")return;if(helpBtn)
 /* ---------- données ---------- */
 function normPart(d){const x=d.data()||{};return{code:d.id,title:String(x.title||""),ref:String(x.ref||""),supplier:String(x.supplier||""),description:String(x.description||""),
   carIds:Array.isArray(x.carIds)?x.carIds.map(String):[],location:String(x.location||""),qty:num(x.qty),unit:UNITS[x.unit]?x.unit:"ch",min:num(x.min),raw:x}}
-const normRace=d=>{const x=d.data()||{};return{id:d.id,name:S(x.name),track:S(x.track),date:S(x.date),kind:KINDS[x.kind]?x.kind:"course",carId:S(x.carId),setupId:S(x.setupId),cond:S(x.cond),pos:S(x.pos),best:S(x.best),laps:S(x.laps),hot:S(x.hot),notes:S(x.notes),airT:fnum(x.airT),trackT:fnum(x.trackT),cold:p4(x.cold),hotp:p4(x.hotp),pyro:pyr(x),raw:x}};
+const normRace=d=>{const x=d.data()||{};return{id:d.id,name:S(x.name),track:S(x.track),date:S(x.date),kind:KINDS[x.kind]?x.kind:"course",carId:S(x.carId),setupId:S(x.setupId),cond:S(x.cond),pos:S(x.pos),best:S(x.best),laps:S(x.laps),hours:fnum(x.hours),hot:S(x.hot),notes:S(x.notes),airT:fnum(x.airT),trackT:fnum(x.trackT),cold:p4(x.cold),hotp:p4(x.hotp),pyro:pyr(x),raw:x}};
 const normSetup=d=>{const x=d.data()||{},v={};if(x.v&&typeof x.v==="object")Object.keys(x.v).forEach(k=>{v[k]=S(x.v[k])});const yn=parseInt(x.year,10);return{id:d.id,name:S(x.name),carId:S(x.carId),year:yn>1900&&yn<2200?yn:null,track:S(x.track),notes:S(x.notes),v,raw:x}};
 const onErr=e=>{dbErr=e||{code:"unavailable"};renderAll()};
 const live=()=>{if(mode==="server")dbErr=null};
@@ -1995,6 +2115,9 @@ setTimeout(()=>{if(!fresh.parts){slow=true;renderAll()}},10000);
   db.collection("moves").onSnapshot(s=>{
     moves=s.docs.map(normMove);
     if(!s.metadata.fromCache)fresh.moves=true;live();renderAll()},onErr);
+  db.collection("maint").onSnapshot(s=>{
+    maint=s.docs.map(normMaint);
+    if(!s.metadata.fromCache)fresh.maint=true;live();renderAll()},onErr);
   if(mode==="claude"){try{dl=await window.claude.use("downloads");renderAll()}catch(e){dl=null}}
 })();
 })();

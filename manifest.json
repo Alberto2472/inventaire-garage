@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.12-5",
-  "notes": "Barre de recherche de code retirée de l'en-tête.",
+  "version": "2026.12.14-1",
+  "notes": "Nouvel onglet Maintenance : suivi des entretiens par voiture et heures en piste depuis la dernière maintenance. Nouveau champ Heures en piste dans les courses.",
   "files": {
-    "server.js": "e6953f70e1c6246259ccf78cad6026797f9cb79b75018207134744bc5423774b",
-    "index.html": "ff20a1fd7a10c203cc6bafabcb48107d03330dc593083f6c0da6e53dd744f60e",
+    "server.js": "4f8810c8e7accbb83aae0becdbeacf6bd8a65f09b9af9a2965f7a34e4bcf15c8",
+    "index.html": "d913f7c8200cd0953047ba4b754de1ce1c78d362742d6b88052ef5df57460f44",
     "qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
   }
 }
