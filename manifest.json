@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.14-1",
-  "notes": "Nouvel onglet Maintenance : suivi des entretiens par voiture et heures en piste depuis la dernière maintenance. Nouveau champ Heures en piste dans les courses.",
+  "version": "2026.12.14-2",
+  "notes": "Maintenance : onglet Pièces pour attribuer des pièces du stock (retirées du stock et notées dans les sorties).",
   "files": {
     "server.js": "4f8810c8e7accbb83aae0becdbeacf6bd8a65f09b9af9a2965f7a34e4bcf15c8",
-    "index.html": "d913f7c8200cd0953047ba4b754de1ce1c78d362742d6b88052ef5df57460f44",
+    "index.html": "191927fcee937bba4ed362de42107c560179dec250f9bdd1e49aae6992fc9b05",
     "qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
   }
 }

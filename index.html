@@ -368,6 +368,10 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-sh
 .card .mhead h2{border:0;padding:0;margin:0}
 .mtot{color:var(--mut);font-size:.9rem}.mtot b{font:700 1.1rem var(--mono);color:var(--ink)}
 .mcard{margin-bottom:12px}
+.mtp{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.mtp:first-of-type{border-top:0}
+.mtq{display:flex;align-items:center;gap:6px;margin:0;color:var(--mut)}
+.mtq input{width:84px;text-align:right}
 .mh{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}
 .mh b{font:700 1.15rem var(--mono)}
 .mh small{color:var(--mut);font-size:.7rem;text-transform:uppercase;letter-spacing:.1em}
@@ -1563,7 +1567,7 @@ async function removeSetup(id){
 /* ---------- sorties de pièces : justificatif, voiture, rapport ---------- */
 const REASONS=[["inst","Installée sur la voiture"],["wear","Remplacée (usure)"],["crash","Bris ou accident"],["used","Consommée"],["sold","Prêtée ou vendue"],["lost","Perdue ou jetée"],["adj","Correction d'inventaire"],["other","Autre (préciser)"]];
 const reasonName=k=>{const r=REASONS.find(x=>x[0]===k);return r?r[1]:(k||"—")};
-const normMove=d=>{const x=d.data()||{};return{id:d.id,code:S(x.code),title:S(x.title),qty:num(x.qty),unit:UNITS[x.unit]?x.unit:"ch",carId:S(x.carId),carName:S(x.carName),reason:S(x.reason),note:S(x.note),date:S(x.date),raceId:S(x.raceId),raceName:S(x.raceName),at:S(x.at),raw:x}};
+const normMove=d=>{const x=d.data()||{};return{id:d.id,code:S(x.code),title:S(x.title),qty:num(x.qty),unit:UNITS[x.unit]?x.unit:"ch",carId:S(x.carId),carName:S(x.carName),reason:S(x.reason),note:S(x.note),date:S(x.date),raceId:S(x.raceId),raceName:S(x.raceName),maintId:S(x.maintId),at:S(x.at),raw:x}};
 const mCarName=m=>m.carId?(carById[m.carId]?carById[m.carId].name:(m.carName||"Voiture supprimée")):"Aucune voiture";
 const byRecent=(a,b)=>b.date.localeCompare(a.date)||String(b.at).localeCompare(String(a.at));
 async function logMove(p,n,o){
@@ -1618,6 +1622,8 @@ async function undoMove(id){
   try{
     const p=partByCode[m.code];
     if(p)await db.doc("parts/"+p.code).update({qty:r2(qty(p)+m.qty),updatedAt:nowIso()});
+    const mt=m.maintId?maintById[m.maintId]:null;
+    if(mt&&mt.parts.some(x=>x.moveId===id))await db.doc("maint/"+mt.id).update({parts:mt.parts.filter(x=>x.moveId!==id)});
     await db.doc("moves/"+id).delete();delMove=null;
     toast(p?"Sortie annulée : la quantité est remise en stock.":"Sortie retirée du rapport.");
   }catch(e){toast("Annulation impossible.")}
@@ -1689,7 +1695,7 @@ function exportMoves(){
 
 /* ---------- aide (?) ---------- */
 const HELP={
-  maint:"Note chaque entretien de la voiture (huile, freins, pneus…). L'application additionne les « Heures en piste » inscrites dans tes courses depuis la date de la dernière maintenance de chaque type. Une course faite le jour même de la maintenance n'est pas comptée.",
+  maint:"Note chaque entretien de la voiture (huile, freins, pneus…). L'application additionne les « Heures en piste » inscrites dans tes courses depuis la date de la dernière maintenance de chaque type. Une course faite le jour même de la maintenance n'est pas comptée. Dans l'onglet « Pièces » du formulaire, tu choisis les pièces du stock utilisées : leur quantité est retirée du stock et notée dans le rapport des sorties.",
   moves:"Chaque fois que tu retires une pièce du stock avec le bouton −, l'application demande la quantité, la voiture et le motif. Ce rapport liste toutes ces sorties. Une baisse de quantité faite dans « Modifier la pièce » est notée « Correction d'inventaire ». Tu peux annuler une sortie : la quantité revient en stock.",
   cars:"Ajoute chaque voiture une fois. Ensuite, coche celles sur lesquelles va chaque pièce.",
   races:"Garde une trace de chaque sortie : circuit, conditions, pressions, résultats, setup utilisé et ce qu'il faut changer la prochaine fois. Touche une sortie pour voir son détail.",
@@ -1767,7 +1773,8 @@ function renderHome(){
 /* ---------- maintenance et heures en piste ---------- */
 const MTYPES=[["oil","Huile moteur"],["oilf","Filtre à huile"],["brakef","Liquide de frein"],["pads","Plaquettes de frein"],["rotors","Disques de frein"],["tires","Pneus"],["align","Alignement"],["coolant","Liquide de refroidissement"],["belt","Courroie et accessoires"],["plugs","Bougies"],["trans","Huile de boîte et différentiel"],["airf","Filtre à air"],["insp","Inspection générale"],["other","Autre (préciser)"]];
 const fmtH=n=>fmt(n)+" h";
-const normMaint=d=>{const x=d.data()||{};return{id:d.id,carId:S(x.carId),carName:S(x.carName),type:S(x.type),label:S(x.label),date:S(x.date),note:S(x.note),at:S(x.at),raw:x}};
+const normMaint=d=>{const x=d.data()||{};return{id:d.id,carId:S(x.carId),carName:S(x.carName),type:S(x.type),label:S(x.label),date:S(x.date),note:S(x.note),at:S(x.at),parts:(Array.isArray(x.parts)?x.parts:[]).map(p=>({code:S(p&&p.code),title:S(p&&p.title),qty:num(p&&p.qty),unit:UNITS[p&&p.unit]?p.unit:"ch",moveId:S(p&&p.moveId)})).filter(p=>p.code&&p.qty>0),raw:x}};
+let mtParts=[];
 const mtName=m=>{if(m.type==="other")return m.label||"Autre";const k=MTYPES.find(x=>x[0]===m.type);return k?k[1]:(m.label||m.type||"Maintenance")};
 const mtKey=m=>m.type==="other"?"other:"+m.label.trim().toLowerCase():m.type;
 const mtCarName=m=>carById[m.carId]?carById[m.carId].name:(m.carName||"Voiture supprimée");
@@ -1798,8 +1805,9 @@ function maintRow(m){
   const s=raceHours(m.carId,m.date);
   return '<article class="mrow"><div class="mtop"><div style="min-width:0"><span class="ptitle">'+esc(mtName(m))+'</span><div class="meta"><span>'+esc(fmtShort(m.date))+"</span></div></div>"+mtSince({s})+"</div>"+
     '<div class="chips"><span class="chip"><i style="background:'+hue(m.carId)+'"></i>'+esc(mtCarName(m))+'</span><span class="chip">'+pl(s.n,"sortie")+" depuis</span></div>"+
+    (m.parts.length?'<div class="chips" style="margin-top:6px">'+m.parts.map(x=>'<span class="chip">'+fmt(x.qty)+" "+(UNITS[x.unit]||UNITS.ch).label+" · "+esc(x.title||x.code)+"</span>").join("")+"</div>":"")+
     (m.note?'<div class="etxt" style="margin-top:8px;padding-top:8px">'+esc(m.note)+"</div>":"")+
-    '<div class="acts" style="margin-top:10px">'+btn("editmaint",m.id,"Modifier")+btn("delmaint",m.id,delMaint===m.id?"Confirmer la suppression":"Supprimer","danger")+"</div></article>";
+    '<div class="acts" style="margin-top:10px">'+btn("editmaint",m.id,"Modifier")+btn("delmaint",m.id,delMaint===m.id?(m.parts.length?"Confirmer (remet les pièces en stock)":"Confirmer la suppression"):"Supprimer","danger")+"</div></article>";
 }
 function renderMaint(){
   const el=$("mtBody");
@@ -1818,42 +1826,120 @@ function maintHomeCard(sel){
   return '<section class="card"><h2>Maintenance</h2>'+(rows.length?rows.slice(0,4).map(x=>mtLine(x,cars.length>1&&!sel)).join(""):'<div class="empty">Aucune maintenance notée pour l\'instant.</div>')+
     '<div class="acts"><button class="btn sm" data-act="addmaint" data-id="'+esc(sel)+'" type="button">Ajouter une maintenance</button><a class="btn sm" href="#maintenance">Voir tout</a></div></section>';
 }
+function mtAvail(code){
+  const p=partByCode[code];if(!p)return 0;
+  const o=editMaint&&maintById[editMaint]?maintById[editMaint].parts.find(x=>x.code===code):null;
+  return r2(qty(p)+(o?o.qty:0));
+}
+function renderMtParts(){
+  const car=$("mt-car")?$("mt-car").value:"";
+  const chosen=new Set(mtParts.map(x=>x.code));
+  const ok=parts.filter(p=>!chosen.has(p.code)&&mtAvail(p.code)>0).sort((a,b)=>byFr(a.title,b.title));
+  const mine=car?ok.filter(p=>p.carIds.includes(car)):[],others=ok.filter(p=>!mine.includes(p));
+  const opt=p=>'<option value="'+p.code+'">'+esc(p.title)+" · "+p.code+" ("+fmt(mtAvail(p.code))+" "+unitOf(p).label+")</option>";
+  const sel='<select id="mt-padd" aria-label="Ajouter une pièce"><option value="">Ajouter une pièce du stock…</option>'+
+    (mine.length?'<optgroup label="Pour cette voiture">'+mine.map(opt).join("")+"</optgroup>":"")+
+    (others.length?'<optgroup label="'+(mine.length?"Autres pièces":"Toutes les pièces")+'">'+others.map(opt).join("")+"</optgroup>":"")+"</select>";
+  const rows=mtParts.map(x=>{
+    const p=partByCode[x.code],u=p?unitOf(p):UNITS.ch;
+    return '<div class="mtp"><div style="min-width:0"><b>'+esc(p?p.title:x.code)+'</b><div class="meta"><span class="code">'+esc(x.code)+"</span>"+(p?"<span>Disponible : "+fmt(mtAvail(x.code))+" "+u.label+"</span>":"<span>Pièce supprimée</span>")+"</div></div>"+
+      '<label class="mtq"><input data-code="'+esc(x.code)+'" inputmode="decimal" value="'+x.qty+'" aria-label="Quantité utilisée" autocomplete="off"'+(p?"":" disabled")+"><span>"+u.label+"</span></label>"+btn("mtprem",x.code,"Retirer","danger")+"</div>";
+  }).join("");
+  $("mt-pp").innerHTML=(rows||'<p class="hint">Aucune pièce pour l\'instant. Choisis une pièce du stock : sa quantité est retirée du stock quand tu enregistres.</p>')+'<div class="f" style="margin-top:10px">'+sel+"</div>";
+  $("mtTabP").textContent="Pièces"+(mtParts.length?" ("+mtParts.length+")":"");
+}
+function showMtTab(k){
+  const p=k==="p";$("mt-pd").hidden=p;$("mt-pp").hidden=!p;
+  $("mtTabD").setAttribute("aria-pressed",String(!p));$("mtTabP").setAttribute("aria-pressed",String(p));
+}
 function openMaintModal(id,carPre){
   if(!db)return;
   const m=id?maintById[id]:null;if(id&&!m)return;
   editMaint=m?m.id:null;
+  mtParts=m?m.parts.map(p=>({code:p.code,qty:p.qty})):[];
   const dc=m?m.carId:(carPre&&carById[carPre]?carPre:(cars.length===1?cars[0].id:(homeCar&&carById[homeCar]?homeCar:"")));
   const carSel='<option value="">Choisir…</option>'+cars.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===dc?" selected":"")+">"+esc(c.name)+"</option>").join("");
   const typeSel='<option value="">Choisir…</option>'+MTYPES.map(k=>'<option value="'+k[0]+'"'+(m&&m.type===k[0]?" selected":"")+">"+k[1]+"</option>").join("");
   $("modal").innerHTML='<form class="box" id="maintForm" novalidate aria-labelledby="mT"><h2 id="mT">'+(m?"Modifier la maintenance":"Ajouter une maintenance")+"</h2>"+
-    '<div class="grid">'+
+    '<div class="seg subnav" role="group" aria-label="Sections"><button type="button" id="mtTabD" data-act="mttab" data-t="d" aria-pressed="true">Détails</button><button type="button" id="mtTabP" data-act="mttab" data-t="p" aria-pressed="false">Pièces</button></div>'+
+    '<div id="mt-pd"><div class="grid">'+
     '<div class="f"><label for="mt-car">Voiture *</label><select id="mt-car">'+carSel+"</select></div>"+
     '<div class="f"><label for="mt-type">Maintenance *</label><select id="mt-type">'+typeSel+"</select></div>"+
     '<div class="f" id="mt-labelf"'+(m&&m.type==="other"?"":" hidden")+'><label for="mt-label">Précise *</label><input id="mt-label" maxlength="60" value="'+esc(m?m.label:"")+'" autocomplete="off"></div>'+
     '<div class="f"><label for="mt-date">Date</label><input id="mt-date" type="date" value="'+esc(m?m.date:todayStr())+'"></div>'+
-    '<div class="f"><label for="mt-note">Note (facultatif)</label><textarea id="mt-note" rows="3" maxlength="400" placeholder="Produit utilisé, pièces changées, observations…">'+esc(m?m.note:"")+"</textarea></div></div>"+
+    '<div class="f"><label for="mt-note">Note (facultatif)</label><textarea id="mt-note" rows="3" maxlength="400" placeholder="Produit utilisé, observations…">'+esc(m?m.note:"")+"</textarea></div></div></div>"+
+    '<div id="mt-pp" hidden></div>'+
     '<div class="acts"><button class="btn pri" id="mtSave" type="submit">Enregistrer</button><button class="btn" id="mCancel" type="button">Annuler</button></div></form>';
+  renderMtParts();
   $("modal").hidden=false;$(dc?"mt-type":"mt-car").focus();
+}
+async function adjustStock(code,delta){
+  const p=partByCode[code];if(!p)return null;
+  const nq=r2(Math.max(0,qty(p)+delta));
+  await db.doc("parts/"+code).update({qty:nq,updatedAt:nowIso()});
+  delete pendingQty[code];clearTimeout(qtyTimers[code]);
+  return nq;
+}
+async function addMaintMove(p,n,o){
+  const mv={code:p.code,title:p.title,qty:r2(n),unit:p.unit,carId:o.carId,carName:o.carName,reason:"inst",note:o.note,date:o.date,raceId:"",raceName:"",maintId:o.maintId,before:o.before,after:o.after,at:nowIso()};
+  const r=await db.collection("moves").add(mv);return r.id;
 }
 async function saveMaint(){
   if(!db){toast("Enregistrement impossible ici.");return}
   const g=i=>$(i).value.trim();
-  const carId=g("mt-car");if(!carId||!carById[carId]){$("mt-car").focus();toast("Choisis la voiture.");return}
-  const type=g("mt-type");if(!type){$("mt-type").focus();toast("Choisis le type de maintenance.");return}
-  const label=g("mt-label");if(type==="other"&&!label){$("mt-label").focus();toast("Précise la maintenance.");return}
-  const date=$("mt-date").value;if(!date){$("mt-date").focus();toast("Indique la date.");return}
+  const bad=(id,msg,tab)=>{showMtTab(tab||"d");$(id).focus();toast(msg)};
+  const carId=g("mt-car");if(!carId||!carById[carId])return bad("mt-car","Choisis la voiture.");
+  const type=g("mt-type");if(!type)return bad("mt-type","Choisis le type de maintenance.");
+  const label=g("mt-label");if(type==="other"&&!label)return bad("mt-label","Précise la maintenance.");
+  const date=$("mt-date").value;if(!date)return bad("mt-date","Indique la date.");
+  const old=editMaint&&maintById[editMaint]?maintById[editMaint].parts:[];
+  for(const x of mtParts){
+    const p=partByCode[x.code];if(!p)continue;
+    if(!(x.qty>0)){showMtTab("p");toast("Entre la quantité utilisée pour chaque pièce.");return}
+    if(x.qty>mtAvail(x.code)+1e-9){showMtTab("p");toast("Il n'y a que "+fmt(mtAvail(x.code))+" "+unitOf(p).label+" de « "+p.title+" » en stock.");return}
+  }
+  const name=mtName({type,label});
   const data={carId,carName:carById[carId].name,type,label:type==="other"?label:"",date,note:g("mt-note"),updatedAt:nowIso()};
+  const note="Maintenance : "+name,carName=data.carName;
   $("mtSave").disabled=true;
+  let mid=editMaint,newParts=[],failed=false;
   try{
-    if(editMaint)await db.doc("maint/"+editMaint).update(data);
-    else{data.at=data.updatedAt;await db.collection("maint").add(data)}
-    closeModal();toast("Maintenance enregistrée.");
+    if(mid)await db.doc("maint/"+mid).update(data);
+    else{data.at=data.updatedAt;data.parts=[];mid=(await db.collection("maint").add(data)).id}
+    try{
+      const oldBy=new Map(old.map(x=>[x.code,x]));
+      for(const o of old){
+        if(mtParts.some(x=>x.code===o.code))continue;
+        if(partByCode[o.code])await adjustStock(o.code,o.qty);
+        if(o.moveId&&moveById[o.moveId])await db.doc("moves/"+o.moveId).delete();
+      }
+      for(const x of mtParts){
+        const p=partByCode[x.code],o=oldBy.get(x.code);
+        if(!p){if(o)newParts.push({code:o.code,title:o.title,qty:o.qty,unit:o.unit,moveId:o.moveId});continue}
+        let moveId=o?o.moveId:"";
+        const nq=await adjustStock(p.code,o?r2(o.qty-x.qty):-x.qty);
+        const mv={carId,carName,date,note,qty:x.qty,before:r2(nq+x.qty),after:nq};
+        if(moveId&&moveById[moveId])await db.doc("moves/"+moveId).update({qty:x.qty,carId,carName,date,note});
+        else moveId=await addMaintMove(p,x.qty,Object.assign(mv,{maintId:mid}));
+        newParts.push({code:p.code,title:p.title,qty:x.qty,unit:p.unit,moveId});
+      }
+    }catch(e){failed=true}
+    await db.doc("maint/"+mid).update({parts:newParts});
+    closeModal();
+    toast(failed?"Maintenance notée, mais toutes les pièces n'ont pas pu être retirées du stock. Vérifie la liste.":"Maintenance enregistrée"+(newParts.length?" · pièces retirées du stock":"")+".");
   }catch(e){const b=$("mtSave");if(b)b.disabled=false;toast("Enregistrement impossible.")}
 }
 async function removeMaint(id){
-  if(!maintById[id]||!db)return;
+  const m=maintById[id];if(!m||!db)return;
   if(delMaint!==id){delMaint=id;renderAll();return}
-  try{await db.doc("maint/"+id).delete();delMaint=null;toast("Maintenance supprimée.")}catch(e){toast("Suppression impossible.")}
+  try{
+    for(const o of m.parts){
+      if(partByCode[o.code])await adjustStock(o.code,o.qty);
+      if(o.moveId&&moveById[o.moveId])await db.doc("moves/"+o.moveId).delete();
+    }
+    await db.doc("maint/"+id).delete();delMaint=null;
+    toast(m.parts.length?"Maintenance supprimée. Les pièces sont remises en stock.":"Maintenance supprimée.");
+  }catch(e){toast("Suppression impossible.")}
 }
 
 /* ---------- fichiers : CSV, étiquettes, sauvegarde ---------- */
@@ -1996,6 +2082,8 @@ document.addEventListener("click",ev=>{
     else if(a==="undomove")undoMove(b.dataset.id);
     else if(a==="addmaint")openMaintModal(null,b.dataset.id||"");
     else if(a==="editmaint")openMaintModal(b.dataset.id);
+    else if(a==="mttab")showMtTab(b.dataset.t);
+    else if(a==="mtprem"){mtParts=mtParts.filter(x=>x.code!==b.dataset.id);renderMtParts()}
     else if(a==="delmaint")removeMaint(b.dataset.id);
     else if(a==="mgroup"){mGroup=b.dataset.g;renderAll()}
     else if(a==="mreset"){["mCar","mReason","mYear"].forEach(i=>{$(i).value=""});$("mQ").value="";renderAll()}
@@ -2056,6 +2144,12 @@ document.addEventListener("change",ev=>{
   else if(t.id==="fLoc"){if(locSlug){locSlug="";history.replaceState(null,"","#pieces")}renderAll()}
   else if(t.id==="lCar"||t.id==="fCar"||t.id==="fLoc"||t.id==="fStock"||t.id==="rCar"||t.id==="sCar"||t.id==="rYear"||t.id==="rTrack"||t.id==="sYear"||t.id==="sTrack"||t.id==="mCar"||t.id==="mtCar"||t.id==="mReason"||t.id==="mYear")renderAll();
   else if(t.id==="mt-type"){$("mt-labelf").hidden=t.value!=="other"}
+  else if(t.id==="mt-car")renderMtParts();
+  else if(t.id==="mt-padd"){
+    const p=partByCode[t.value];if(!p)return;
+    mtParts.push({code:p.code,qty:Math.min(unitOf(p).step,mtAvail(p.code))});renderMtParts();
+    const i=document.querySelector('.mtq input[data-code="'+p.code+'"]');if(i){i.focus();i.select()}
+  }
   else if(t.id==="o-reason"){const o=t.value==="other";$("o-notel").textContent=o?"Précision *":"Note (facultatif)"}
   else if(t.id==="hCar"){homeCar=t.value;try{localStorage.setItem("inv-homecar",homeCar)}catch(e){}renderAll()}
   else if(t.id==="r-setup"){
@@ -2077,6 +2171,7 @@ document.addEventListener("submit",ev=>{if(!ev.target)return;if(ev.target.id==="
 document.addEventListener("input",ev=>{
   const t=ev.target;if(!t)return;
   if(t.id==="lQ"||t.id==="mQ")renderAll();
+  else if(t.closest&&t.closest(".mtq")){const e=mtParts.find(x=>x.code===t.dataset.code);if(e)e.qty=num(t.value)}
   else if(t.id==="lW"||t.id==="lH"){const v=+t.value;if(t.id==="lW"&&v>=20&&v<=50)t50W=v;if(t.id==="lH"&&v>=10&&v<=150)t50H=v;saveLabPrefs();renderAll()}
 });
 document.addEventListener("toggle",ev=>{const d=ev.target;if(d&&d.dataset&&d.dataset.k){if(d.open)openSet.add(d.dataset.k);else openSet.delete(d.dataset.k)}},true);
