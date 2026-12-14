@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.14-3",
-  "notes": "Avant une sortie de stock, l'application demande si la sortie a déjà été faite (évite les doublons), aussi pour les pièces d'une maintenance.",
+  "version": "2026.12.14-4",
+  "notes": "Maintenance : le choix des pièces est dans la même fenêtre, sous le type de maintenance (plus d'onglet).",
   "files": {
     "server.js": "4f8810c8e7accbb83aae0becdbeacf6bd8a65f09b9af9a2965f7a34e4bcf15c8",
-    "index.html": "72c08ff2029b5ff6cddc0a354ec86e977af9a523f7c019444723865a03cff75b",
+    "index.html": "3b9b96f38cc2392c99b2547d226cdfb782c104d78a3a9ca4093a4f1b2febc26a",
     "qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
   }
 }

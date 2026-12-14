@@ -371,7 +371,10 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-sh
 .mtp{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
 .mtp:first-of-type{border-top:0}
 .mtq{display:flex;align-items:center;gap:6px;margin:0;color:var(--mut)}
-.mtq input{width:84px;text-align:right}
+.mtq input{width:64px;text-align:right}
+.mtq span{white-space:nowrap}
+.mtp .btn{flex:none}
+.f label.mtq{display:flex;align-items:center;margin:0;text-transform:none;letter-spacing:0;font-size:.95rem;font-weight:400}
 .mh{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}
 .mh b{font:700 1.15rem var(--mono)}
 .mh small{color:var(--mut);font-size:.7rem;text-transform:uppercase;letter-spacing:.1em}
@@ -1868,12 +1871,11 @@ function renderMtParts(){
     return '<div class="note" role="alert" style="margin-bottom:10px"><b>'+esc(p?p.title:c)+"</b> : une sortie semble déjà faite.<ul style=\"margin:6px 0 8px 18px;padding:0\">"+cands.map(m=>"<li>"+esc(dupLine(m))+"</li>").join("")+"</ul>"+
       '<select class="mtdup" data-code="'+esc(c)+'" aria-label="Que faire pour cette pièce ?">'+cands.map(m=>'<option value="'+esc(m.id)+'"'+(mtChoice[c]===m.id?" selected":"")+">Déjà sortie : ne pas retirer du stock ("+esc(fmtShort(m.date))+")</option>").join("")+'<option value="new"'+(mtChoice[c]==="new"?" selected":"")+">Pas encore sortie : retirer du stock</option></select></div>";
   }).join("");
-  $("mt-pp").innerHTML=dupHtml+(rows||'<p class="hint">Aucune pièce pour l\'instant. Choisis une pièce du stock : sa quantité est retirée du stock quand tu enregistres.</p>')+'<div class="f" style="margin-top:10px">'+sel+"</div>";
-  $("mtTabP").textContent="Pièces"+(mtParts.length?" ("+mtParts.length+")":"");
+  $("mt-pp").innerHTML=dupHtml+(rows||'<p class="hint">Aucune pièce. Choisis-en une dans le menu : sa quantité est retirée du stock quand tu enregistres.</p>')+'<div class="f" style="margin-top:10px">'+sel+"</div>";
+  $("mt-ph").textContent="Pièces du stock (facultatif)"+(mtParts.length?" : "+mtParts.length:"");
 }
 function showMtTab(k){
-  const p=k==="p";$("mt-pd").hidden=p;$("mt-pp").hidden=!p;
-  $("mtTabD").setAttribute("aria-pressed",String(!p));$("mtTabP").setAttribute("aria-pressed",String(p));
+  if(k==="p"){const e=$("mt-pp");if(e&&e.scrollIntoView)e.scrollIntoView({block:"center"})}
 }
 function openMaintModal(id,carPre){
   if(!db)return;
@@ -1884,14 +1886,13 @@ function openMaintModal(id,carPre){
   const carSel='<option value="">Choisir…</option>'+cars.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===dc?" selected":"")+">"+esc(c.name)+"</option>").join("");
   const typeSel='<option value="">Choisir…</option>'+MTYPES.map(k=>'<option value="'+k[0]+'"'+(m&&m.type===k[0]?" selected":"")+">"+k[1]+"</option>").join("");
   $("modal").innerHTML='<form class="box" id="maintForm" novalidate aria-labelledby="mT"><h2 id="mT">'+(m?"Modifier la maintenance":"Ajouter une maintenance")+"</h2>"+
-    '<div class="seg subnav" role="group" aria-label="Sections"><button type="button" id="mtTabD" data-act="mttab" data-t="d" aria-pressed="true">Détails</button><button type="button" id="mtTabP" data-act="mttab" data-t="p" aria-pressed="false">Pièces</button></div>'+
-    '<div id="mt-pd"><div class="grid">'+
+    '<div class="grid">'+
     '<div class="f"><label for="mt-car">Voiture *</label><select id="mt-car">'+carSel+"</select></div>"+
     '<div class="f"><label for="mt-type">Maintenance *</label><select id="mt-type">'+typeSel+"</select></div>"+
     '<div class="f" id="mt-labelf"'+(m&&m.type==="other"?"":" hidden")+'><label for="mt-label">Précise *</label><input id="mt-label" maxlength="60" value="'+esc(m?m.label:"")+'" autocomplete="off"></div>'+
+    '<div class="f"><label for="mt-padd" id="mt-ph">Pièces du stock (facultatif)</label><div id="mt-pp"></div></div>'+
     '<div class="f"><label for="mt-date">Date</label><input id="mt-date" type="date" value="'+esc(m?m.date:todayStr())+'"></div>'+
-    '<div class="f"><label for="mt-note">Note (facultatif)</label><textarea id="mt-note" rows="3" maxlength="400" placeholder="Produit utilisé, observations…">'+esc(m?m.note:"")+"</textarea></div></div></div>"+
-    '<div id="mt-pp" hidden></div>'+
+    '<div class="f"><label for="mt-note">Note (facultatif)</label><textarea id="mt-note" rows="3" maxlength="400" placeholder="Produit utilisé, observations…">'+esc(m?m.note:"")+"</textarea></div></div>"+
     '<div class="acts"><button class="btn pri" id="mtSave" type="submit">Enregistrer</button><button class="btn" id="mCancel" type="button">Annuler</button></div></form>';
   renderMtParts();
   $("modal").hidden=false;$(dc?"mt-type":"mt-car").focus();
@@ -2118,7 +2119,6 @@ document.addEventListener("click",ev=>{
     else if(a==="undomove")undoMove(b.dataset.id);
     else if(a==="addmaint")openMaintModal(null,b.dataset.id||"");
     else if(a==="editmaint")openMaintModal(b.dataset.id);
-    else if(a==="mttab")showMtTab(b.dataset.t);
     else if(a==="mtprem"){mtParts=mtParts.filter(x=>x.code!==b.dataset.id);renderMtParts()}
     else if(a==="delmaint")removeMaint(b.dataset.id);
     else if(a==="mgroup"){mGroup=b.dataset.g;renderAll()}
