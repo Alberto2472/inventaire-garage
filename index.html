@@ -1579,7 +1579,7 @@ function openOutModal(code){
   const p=partByCode[code];if(!p||!db)return;
   const q=qty(p),u=unitOf(p);
   if(q<=0){toast("Il n'y en a plus en stock.");return}
-  outCode=code;
+  outCode=code;outConfirmed=false;
   let dc="";const mine=p.carIds.filter(id=>carById[id]);
   if(mine.length===1)dc=mine[0];
   else if(cars.length===1)dc=cars[0].id;
@@ -1607,6 +1607,10 @@ async function saveOut(){
   const car=g("o-car");if(!car){$("o-car").focus();toast("Choisis la voiture, ou « Aucune voiture ».");return}
   const reason=g("o-reason");if(!reason){$("o-reason").focus();toast("Choisis le motif.");return}
   const note=g("o-note");if(reason==="other"&&!note){$("o-note").focus();toast("Précise le motif dans la note.");return}
+  if(!outConfirmed){
+    const dm=dupMoves(p.code,car==="none"?"":car,$("o-date").value||todayStr(),false);
+    if(dm.length){outConfirmed=true;showOutDup(dm);return}
+  }
   $("outSave").disabled=true;
   try{
     await db.doc("parts/"+p.code).update({qty:r2(q-n),updatedAt:nowIso()});
@@ -1695,7 +1699,7 @@ function exportMoves(){
 
 /* ---------- aide (?) ---------- */
 const HELP={
-  maint:"Note chaque entretien de la voiture (huile, freins, pneus…). L'application additionne les « Heures en piste » inscrites dans tes courses depuis la date de la dernière maintenance de chaque type. Une course faite le jour même de la maintenance n'est pas comptée. Dans l'onglet « Pièces » du formulaire, tu choisis les pièces du stock utilisées : leur quantité est retirée du stock et notée dans le rapport des sorties.",
+  maint:"Note chaque entretien de la voiture (huile, freins, pneus…). L'application additionne les « Heures en piste » inscrites dans tes courses depuis la date de la dernière maintenance de chaque type. Une course faite le jour même de la maintenance n'est pas comptée. Dans l'onglet « Pièces » du formulaire, tu choisis les pièces du stock utilisées : leur quantité est retirée du stock et notée dans le rapport des sorties. Si la pièce a déjà été sortie du stock pour cette voiture, l'application te le demande avant de recommencer.",
   moves:"Chaque fois que tu retires une pièce du stock avec le bouton −, l'application demande la quantité, la voiture et le motif. Ce rapport liste toutes ces sorties. Une baisse de quantité faite dans « Modifier la pièce » est notée « Correction d'inventaire ». Tu peux annuler une sortie : la quantité revient en stock.",
   cars:"Ajoute chaque voiture une fois. Ensuite, coche celles sur lesquelles va chaque pièce.",
   races:"Garde une trace de chaque sortie : circuit, conditions, pressions, résultats, setup utilisé et ce qu'il faut changer la prochaine fois. Touche une sortie pour voir son détail.",
@@ -1773,8 +1777,22 @@ function renderHome(){
 /* ---------- maintenance et heures en piste ---------- */
 const MTYPES=[["oil","Huile moteur"],["oilf","Filtre à huile"],["brakef","Liquide de frein"],["pads","Plaquettes de frein"],["rotors","Disques de frein"],["tires","Pneus"],["align","Alignement"],["coolant","Liquide de refroidissement"],["belt","Courroie et accessoires"],["plugs","Bougies"],["trans","Huile de boîte et différentiel"],["airf","Filtre à air"],["insp","Inspection générale"],["other","Autre (préciser)"]];
 const fmtH=n=>fmt(n)+" h";
-const normMaint=d=>{const x=d.data()||{};return{id:d.id,carId:S(x.carId),carName:S(x.carName),type:S(x.type),label:S(x.label),date:S(x.date),note:S(x.note),at:S(x.at),parts:(Array.isArray(x.parts)?x.parts:[]).map(p=>({code:S(p&&p.code),title:S(p&&p.title),qty:num(p&&p.qty),unit:UNITS[p&&p.unit]?p.unit:"ch",moveId:S(p&&p.moveId)})).filter(p=>p.code&&p.qty>0),raw:x}};
-let mtParts=[];
+const normMaint=d=>{const x=d.data()||{};return{id:d.id,carId:S(x.carId),carName:S(x.carName),type:S(x.type),label:S(x.label),date:S(x.date),note:S(x.note),at:S(x.at),parts:(Array.isArray(x.parts)?x.parts:[]).map(p=>({code:S(p&&p.code),title:S(p&&p.title),qty:num(p&&p.qty),unit:UNITS[p&&p.unit]?p.unit:"ch",moveId:S(p&&p.moveId),linked:!!(p&&p.linked)})).filter(p=>p.code&&p.qty>0),raw:x}};
+let mtParts=[],mtChoice={},mtDups=[],outConfirmed=false;
+const dayNum=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?Date.UTC(+m[1],+m[2]-1,+m[3])/864e5:null};
+/* sorties déjà notées pour la même pièce et la même voiture, à 14 jours près */
+function dupMoves(code,carId,date,onlyFree){
+  const d0=dayNum(date);if(d0==null)return[];
+  return moves.filter(m=>m.code===code&&m.carId===(carId||"")&&(!onlyFree||!m.maintId)&&dayNum(m.date)!=null&&Math.abs(dayNum(m.date)-d0)<=14).sort(byRecent);
+}
+const dupLine=m=>"−"+fmt(m.qty)+" "+(UNITS[m.unit]||UNITS.ch).label+" · "+fmtShort(m.date)+" · "+reasonName(m.reason)+(m.note?" · "+m.note:"");
+function showOutDup(dm){
+  const old=$("outDup");if(old)old.remove();
+  const d=document.createElement("div");d.className="note";d.id="outDup";d.setAttribute("role","alert");
+  d.innerHTML="<b>Cette sortie a peut-être déjà été faite.</b><ul style=\"margin:6px 0 6px 18px;padding:0\">"+dm.slice(0,3).map(m=>"<li>"+esc(dupLine(m))+"</li>").join("")+"</ul><span>Si c'est la même, clique sur « Annuler ». Sinon, clique sur « Retirer quand même ».</span>";
+  $("modal").querySelector(".acts").before(d);
+  $("outSave").textContent="Retirer quand même";d.scrollIntoView({block:"nearest"});
+}
 const mtName=m=>{if(m.type==="other")return m.label||"Autre";const k=MTYPES.find(x=>x[0]===m.type);return k?k[1]:(m.label||m.type||"Maintenance")};
 const mtKey=m=>m.type==="other"?"other:"+m.label.trim().toLowerCase():m.type;
 const mtCarName=m=>carById[m.carId]?carById[m.carId].name:(m.carName||"Voiture supprimée");
@@ -1807,7 +1825,7 @@ function maintRow(m){
     '<div class="chips"><span class="chip"><i style="background:'+hue(m.carId)+'"></i>'+esc(mtCarName(m))+'</span><span class="chip">'+pl(s.n,"sortie")+" depuis</span></div>"+
     (m.parts.length?'<div class="chips" style="margin-top:6px">'+m.parts.map(x=>'<span class="chip">'+fmt(x.qty)+" "+(UNITS[x.unit]||UNITS.ch).label+" · "+esc(x.title||x.code)+"</span>").join("")+"</div>":"")+
     (m.note?'<div class="etxt" style="margin-top:8px;padding-top:8px">'+esc(m.note)+"</div>":"")+
-    '<div class="acts" style="margin-top:10px">'+btn("editmaint",m.id,"Modifier")+btn("delmaint",m.id,delMaint===m.id?(m.parts.length?"Confirmer (remet les pièces en stock)":"Confirmer la suppression"):"Supprimer","danger")+"</div></article>";
+    '<div class="acts" style="margin-top:10px">'+btn("editmaint",m.id,"Modifier")+btn("delmaint",m.id,delMaint===m.id?(m.parts.some(x=>!x.linked)?"Confirmer (remet les pièces en stock)":"Confirmer la suppression"):"Supprimer","danger")+"</div></article>";
 }
 function renderMaint(){
   const el=$("mtBody");
@@ -1842,10 +1860,15 @@ function renderMtParts(){
     (others.length?'<optgroup label="'+(mine.length?"Autres pièces":"Toutes les pièces")+'">'+others.map(opt).join("")+"</optgroup>":"")+"</select>";
   const rows=mtParts.map(x=>{
     const p=partByCode[x.code],u=p?unitOf(p):UNITS.ch;
-    return '<div class="mtp"><div style="min-width:0"><b>'+esc(p?p.title:x.code)+'</b><div class="meta"><span class="code">'+esc(x.code)+"</span>"+(p?"<span>Disponible : "+fmt(mtAvail(x.code))+" "+u.label+"</span>":"<span>Pièce supprimée</span>")+"</div></div>"+
-      '<label class="mtq"><input data-code="'+esc(x.code)+'" inputmode="decimal" value="'+x.qty+'" aria-label="Quantité utilisée" autocomplete="off"'+(p?"":" disabled")+"><span>"+u.label+"</span></label>"+btn("mtprem",x.code,"Retirer","danger")+"</div>";
+    return '<div class="mtp"><div style="min-width:0"><b>'+esc(p?p.title:x.code)+'</b><div class="meta"><span class="code">'+esc(x.code)+"</span>"+(x.linked?"<span>Déjà sortie du stock</span>":(p?"<span>Disponible : "+fmt(mtAvail(x.code))+" "+u.label+"</span>":"<span>Pièce supprimée</span>"))+"</div></div>"+
+      '<label class="mtq"><input data-code="'+esc(x.code)+'" inputmode="decimal" value="'+x.qty+'" aria-label="Quantité utilisée" autocomplete="off"'+(p&&!x.linked?"":" disabled")+"><span>"+u.label+"</span></label>"+btn("mtprem",x.code,"Retirer","danger")+"</div>";
   }).join("");
-  $("mt-pp").innerHTML=(rows||'<p class="hint">Aucune pièce pour l\'instant. Choisis une pièce du stock : sa quantité est retirée du stock quand tu enregistres.</p>')+'<div class="f" style="margin-top:10px">'+sel+"</div>";
+  const dupHtml=mtDups.filter(c=>mtParts.some(x=>x.code===c)).map(c=>{
+    const p=partByCode[c],cands=dupMoves(c,$("mt-car").value,$("mt-date").value,true).slice(0,3);if(!cands.length)return "";
+    return '<div class="note" role="alert" style="margin-bottom:10px"><b>'+esc(p?p.title:c)+"</b> : une sortie semble déjà faite.<ul style=\"margin:6px 0 8px 18px;padding:0\">"+cands.map(m=>"<li>"+esc(dupLine(m))+"</li>").join("")+"</ul>"+
+      '<select class="mtdup" data-code="'+esc(c)+'" aria-label="Que faire pour cette pièce ?">'+cands.map(m=>'<option value="'+esc(m.id)+'"'+(mtChoice[c]===m.id?" selected":"")+">Déjà sortie : ne pas retirer du stock ("+esc(fmtShort(m.date))+")</option>").join("")+'<option value="new"'+(mtChoice[c]==="new"?" selected":"")+">Pas encore sortie : retirer du stock</option></select></div>";
+  }).join("");
+  $("mt-pp").innerHTML=dupHtml+(rows||'<p class="hint">Aucune pièce pour l\'instant. Choisis une pièce du stock : sa quantité est retirée du stock quand tu enregistres.</p>')+'<div class="f" style="margin-top:10px">'+sel+"</div>";
   $("mtTabP").textContent="Pièces"+(mtParts.length?" ("+mtParts.length+")":"");
 }
 function showMtTab(k){
@@ -1856,7 +1879,7 @@ function openMaintModal(id,carPre){
   if(!db)return;
   const m=id?maintById[id]:null;if(id&&!m)return;
   editMaint=m?m.id:null;
-  mtParts=m?m.parts.map(p=>({code:p.code,qty:p.qty})):[];
+  mtParts=m?m.parts.map(p=>({code:p.code,qty:p.qty,linked:p.linked})):[];mtChoice={};mtDups=[];
   const dc=m?m.carId:(carPre&&carById[carPre]?carPre:(cars.length===1?cars[0].id:(homeCar&&carById[homeCar]?homeCar:"")));
   const carSel='<option value="">Choisir…</option>'+cars.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===dc?" selected":"")+">"+esc(c.name)+"</option>").join("");
   const typeSel='<option value="">Choisir…</option>'+MTYPES.map(k=>'<option value="'+k[0]+'"'+(m&&m.type===k[0]?" selected":"")+">"+k[1]+"</option>").join("");
@@ -1894,9 +1917,14 @@ async function saveMaint(){
   const date=$("mt-date").value;if(!date)return bad("mt-date","Indique la date.");
   const old=editMaint&&maintById[editMaint]?maintById[editMaint].parts:[];
   for(const x of mtParts){
-    const p=partByCode[x.code];if(!p)continue;
+    const p=partByCode[x.code];if(!p||x.linked)continue;
     if(!(x.qty>0)){showMtTab("p");toast("Entre la quantité utilisée pour chaque pièce.");return}
     if(x.qty>mtAvail(x.code)+1e-9){showMtTab("p");toast("Il n'y a que "+fmt(mtAvail(x.code))+" "+unitOf(p).label+" de « "+p.title+" » en stock.");return}
+  }
+  const pend=mtParts.filter(x=>partByCode[x.code]&&!x.linked&&!old.some(o=>o.code===x.code)&&!(x.code in mtChoice)).map(x=>({x,mv:dupMoves(x.code,carId,date,true)})).filter(d=>d.mv.length);
+  if(pend.length){
+    pend.forEach(d=>{mtChoice[d.x.code]=d.mv[0].id;if(!mtDups.includes(d.x.code))mtDups.push(d.x.code)});
+    showMtTab("p");renderMtParts();toast("Vérifie les pièces déjà sorties du stock, puis enregistre de nouveau.");return;
   }
   const name=mtName({type,label});
   const data={carId,carName:carById[carId].name,type,label:type==="other"?label:"",date,note:g("mt-note"),updatedAt:nowIso()};
@@ -1910,18 +1938,25 @@ async function saveMaint(){
       const oldBy=new Map(old.map(x=>[x.code,x]));
       for(const o of old){
         if(mtParts.some(x=>x.code===o.code))continue;
+        if(o.linked){if(o.moveId&&moveById[o.moveId])await db.doc("moves/"+o.moveId).update({maintId:""});continue}
         if(partByCode[o.code])await adjustStock(o.code,o.qty);
         if(o.moveId&&moveById[o.moveId])await db.doc("moves/"+o.moveId).delete();
       }
       for(const x of mtParts){
         const p=partByCode[x.code],o=oldBy.get(x.code);
+        if(o&&o.linked){newParts.push({code:o.code,title:o.title,qty:o.qty,unit:o.unit,moveId:o.moveId,linked:true});continue}
         if(!p){if(o)newParts.push({code:o.code,title:o.title,qty:o.qty,unit:o.unit,moveId:o.moveId});continue}
+        const ch=!o?mtChoice[x.code]:"",lm=ch&&ch!=="new"?moveById[ch]:null;
+        if(lm){
+          await db.doc("moves/"+lm.id).update({maintId:mid,note:lm.note||note});
+          newParts.push({code:p.code,title:p.title,qty:lm.qty,unit:p.unit,moveId:lm.id,linked:true});continue;
+        }
         let moveId=o?o.moveId:"";
         const nq=await adjustStock(p.code,o?r2(o.qty-x.qty):-x.qty);
         const mv={carId,carName,date,note,qty:x.qty,before:r2(nq+x.qty),after:nq};
         if(moveId&&moveById[moveId])await db.doc("moves/"+moveId).update({qty:x.qty,carId,carName,date,note});
         else moveId=await addMaintMove(p,x.qty,Object.assign(mv,{maintId:mid}));
-        newParts.push({code:p.code,title:p.title,qty:x.qty,unit:p.unit,moveId});
+        newParts.push({code:p.code,title:p.title,qty:x.qty,unit:p.unit,moveId,linked:false});
       }
     }catch(e){failed=true}
     await db.doc("maint/"+mid).update({parts:newParts});
@@ -1934,11 +1969,12 @@ async function removeMaint(id){
   if(delMaint!==id){delMaint=id;renderAll();return}
   try{
     for(const o of m.parts){
+      if(o.linked){if(o.moveId&&moveById[o.moveId])await db.doc("moves/"+o.moveId).update({maintId:""});continue}
       if(partByCode[o.code])await adjustStock(o.code,o.qty);
       if(o.moveId&&moveById[o.moveId])await db.doc("moves/"+o.moveId).delete();
     }
     await db.doc("maint/"+id).delete();delMaint=null;
-    toast(m.parts.length?"Maintenance supprimée. Les pièces sont remises en stock.":"Maintenance supprimée.");
+    toast(m.parts.some(x=>!x.linked)?"Maintenance supprimée. Les pièces sont remises en stock.":"Maintenance supprimée.");
   }catch(e){toast("Suppression impossible.")}
 }
 
@@ -2145,6 +2181,7 @@ document.addEventListener("change",ev=>{
   else if(t.id==="lCar"||t.id==="fCar"||t.id==="fLoc"||t.id==="fStock"||t.id==="rCar"||t.id==="sCar"||t.id==="rYear"||t.id==="rTrack"||t.id==="sYear"||t.id==="sTrack"||t.id==="mCar"||t.id==="mtCar"||t.id==="mReason"||t.id==="mYear")renderAll();
   else if(t.id==="mt-type"){$("mt-labelf").hidden=t.value!=="other"}
   else if(t.id==="mt-car")renderMtParts();
+  else if(t.classList&&t.classList.contains("mtdup"))mtChoice[t.dataset.code]=t.value;
   else if(t.id==="mt-padd"){
     const p=partByCode[t.value];if(!p)return;
     mtParts.push({code:p.code,qty:Math.min(unitOf(p).step,mtAvail(p.code))});renderMtParts();
