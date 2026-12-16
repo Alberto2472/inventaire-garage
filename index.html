@@ -747,10 +747,9 @@ async function postJson(url,body,headers){
   return d;
 }
 function adminUI(box,onBack){
-  let key="";
+  let key="",invite=null,armed="";
   const fmtD=s=>{const d=new Date(s);return isNaN(d)?"":d.toLocaleDateString("fr-CA",{year:"numeric",month:"short",day:"numeric"})};
   const call=(p,b)=>postJson("api/admin/"+p,b,{"X-Update-Key":key});
-  let armed="";
   function msg(s,ok){const m=box.querySelector("#adMsg");if(m){m.textContent=s||"";m.className="lgerr"+(ok?" okm":"")}}
   function ask(){
     box.innerHTML='<div class="adm"><div class="lgb"><span class="mark" aria-hidden="true"></span><span>Administration</span></div>'+
@@ -760,36 +759,52 @@ function adminUI(box,onBack){
     box.querySelector("#adBack").onclick=onBack;
     box.querySelector("#adKeyF").onsubmit=async ev=>{
       ev.preventDefault();key=box.querySelector("#adKey").value;
-      try{const d=await call("teams");key=key;list(d.teams)}catch(e){msg(e.message)}
+      try{const d=await call("teams");list(d.teams)}catch(e){msg(e.message)}
     };
     box.querySelector("#adKey").focus();
   }
-  function list(ts){
-    box.innerHTML='<div class="adm"><div class="lgb"><span class="mark" aria-hidden="true"></span><span>Administration</span></div>'+
-      '<div class="card"><h2>Équipes ('+ts.length+')</h2>'+(ts.length?ts.map(x=>'<div class="trow" data-slug="'+esc(x.slug)+'"><div class="tn"><b>'+esc(x.name)+'</b><span>'+(x.hasPassword?"Mot de passe défini":"Aucun mot de passe : définis-en un")+" · "+x.parts+" pièces · "+x.cars+" voitures · "+x.races+" courses"+(x.share?" · partage actif":"")+(x.created?" · créée le "+esc(fmtD(x.created)):"")+'</span></div>'+
-        '<div class="ta"><button class="btn sm" type="button" data-a="pw">'+(x.hasPassword?"Changer le mot de passe":"Définir le mot de passe")+'</button><button class="btn sm" type="button" data-a="del">'+(armed===x.slug?"Confirmer l\'archivage":"Archiver")+'</button></div></div>').join(""):'<p class="hint">Aucune équipe pour l\'instant.</p>')+'</div>'+
+  function status(x){
+    if(x.hasPassword)return "Mot de passe choisi par l'équipe";
+    if(x.invite)return "En attente d'activation (code valide jusqu'au "+fmtD(x.invite)+")";
+    return "Pas encore activée : génère un code d'activation";
+  }
+  function list(ts,note){
+    const inv=invite?'<div class="card" id="adInv"><h2>Code d\'activation</h2><p>Équipe : <b>'+esc(invite.name)+'</b></p><p style="font:700 1.8rem/1.2 var(--display);letter-spacing:.12em;margin:8px 0" id="adCode">'+esc(invite.code)+'</p>'+
+      '<p class="hint">Donne ce code à l\'équipe, avec son nom. À sa première connexion, elle choisira son propre mot de passe. Le code est valide jusqu\'au '+esc(fmtD(invite.until))+' et ne sera plus affiché : tu pourras en générer un nouveau.</p>'+
+      '<div class="acts"><button class="btn sm" type="button" id="adCopy">Copier le code</button><button class="btn sm" type="button" id="adInvOk">J\'ai noté le code</button></div></div>':"";
+    box.innerHTML='<div class="adm"><div class="lgb"><span class="mark" aria-hidden="true"></span><span>Administration</span></div>'+inv+
+      '<div class="card"><h2>Équipes ('+ts.length+')</h2>'+(ts.length?ts.map(x=>'<div class="trow" data-slug="'+esc(x.slug)+'" data-pw="'+(x.hasPassword?1:0)+'"><div class="tn"><b>'+esc(x.name)+'</b><span>'+esc(status(x))+" · "+x.parts+(x.parts>1?" pièces":" pièce")+" · "+x.cars+(x.cars>1?" voitures":" voiture")+" · "+x.races+(x.races>1?" courses":" course")+(x.share?" · partage actif":"")+(x.created?" · créée le "+esc(fmtD(x.created)):"")+'</span></div>'+
+        '<div class="ta"><button class="btn sm" type="button" data-a="inv">'+(armed==="inv:"+x.slug?"Confirmer la réinitialisation":(x.hasPassword?"Réinitialiser le mot de passe":"Nouveau code d\'activation"))+'</button><button class="btn sm" type="button" data-a="pw">Définir le mot de passe</button><button class="btn sm" type="button" data-a="del">'+(armed==="del:"+x.slug?"Confirmer l\'archivage":"Archiver")+'</button></div></div>').join(""):'<p class="hint">Aucune équipe pour l\'instant.</p>')+'</div>'+
       '<form class="card" id="adNew" novalidate><h2>Nouvelle équipe</h2><div class="f"><label for="adN">Nom de l\'équipe</label><input id="adN" maxlength="40" autocomplete="off"></div>'+
-      '<div class="f"><label for="adP">Mot de passe (8 caractères ou plus)</label><input id="adP" type="text" autocomplete="off" spellcheck="false"></div><p class="lgerr" id="adMsg" role="alert"></p>'+
+      '<p class="hint">Tu reçois un code d\'activation à donner à l\'équipe : elle choisit elle-même son mot de passe à sa première connexion.</p><p class="lgerr" id="adMsg" role="alert"></p>'+
       '<div class="acts"><button class="btn pri" type="submit">Créer l\'équipe</button><button class="btn" type="button" id="adBack">Retour à la connexion</button></div></form></div>';
+    if(note)msg(note,true);
     box.querySelector("#adBack").onclick=onBack;
+    const cp=box.querySelector("#adCopy");
+    if(cp){cp.onclick=async()=>{try{await navigator.clipboard.writeText(invite.code);cp.textContent="Copié"}catch(e){const r=document.createRange();r.selectNodeContents(box.querySelector("#adCode"));const s=getSelection();s.removeAllRanges();s.addRange(r);cp.textContent="Sélectionné : copie-le"}};
+      box.querySelector("#adInvOk").onclick=()=>{invite=null;list(ts)}}
     box.querySelector("#adNew").onsubmit=async ev=>{
       ev.preventDefault();
-      try{const d=await call("create",{name:box.querySelector("#adN").value,password:box.querySelector("#adP").value});armed="";list(d.teams);msg("Équipe créée. Donne-lui son nom et son mot de passe.",true)}catch(e){msg(e.message)}
+      try{const d=await call("create",{name:box.querySelector("#adN").value});armed="";invite=d.invite;list(d.teams)}catch(e){msg(e.message)}
     };
     box.querySelectorAll(".trow").forEach(row=>{
       row.addEventListener("click",async ev=>{
         const b=ev.target.closest("button[data-a]");if(!b)return;
-        const slug=row.dataset.slug;
+        const slug=row.dataset.slug,hasPw=row.dataset.pw==="1";
         if(b.dataset.a==="pw"){
           if(row.querySelector(".tpw"))return;
           const w=document.createElement("div");w.className="tpw";
-          w.innerHTML='<input type="text" autocomplete="off" spellcheck="false" placeholder="Nouveau mot de passe (8 caractères ou plus)" aria-label="Nouveau mot de passe"><button class="btn sm pri" type="button">Enregistrer</button>';
+          w.innerHTML='<input type="text" autocomplete="off" spellcheck="false" placeholder="Mot de passe (8 caractères ou plus)" aria-label="Mot de passe"><button class="btn sm pri" type="button">Enregistrer</button>';
           row.appendChild(w);const inp=w.querySelector("input");inp.focus();
-          w.querySelector("button").onclick=async()=>{try{const d=await call("password",{slug,password:inp.value});armed="";list(d.teams);msg("Mot de passe enregistré. Les appareils de cette équipe devront se reconnecter.",true)}catch(e){msg(e.message)}};
-        }else{
-          if(armed!==slug){armed=slug;b.textContent="Confirmer l\'archivage";setTimeout(()=>{if(armed===slug&&b.isConnected){armed="";b.textContent="Archiver"}},4000);return}
-          try{const d=await call("delete",{slug,confirm:slug});armed="";list(d.teams);msg("Équipe archivée (ses données sont gardées dans le dossier equipes-supprimees du serveur).",true)}catch(e){msg(e.message)}
+          w.querySelector("button").onclick=async()=>{try{const d=await call("password",{slug,password:inp.value});armed="";invite=null;list(d.teams,"Mot de passe enregistré. Les appareils de cette équipe devront se reconnecter.")}catch(e){msg(e.message)}};
+          return;
         }
+        const k=b.dataset.a+":"+slug;
+        if(b.dataset.a==="inv"&&hasPw&&armed!==k||b.dataset.a==="del"&&armed!==k){armed=k;b.textContent=b.dataset.a==="del"?"Confirmer l'archivage":"Confirmer la réinitialisation";setTimeout(()=>{if(armed===k&&b.isConnected){armed="";b.textContent=b.dataset.a==="del"?"Archiver":(hasPw?"Réinitialiser le mot de passe":"Nouveau code d'activation")}},4000);return}
+        try{
+          if(b.dataset.a==="inv"){const d=await call("invite",{slug,reset:hasPw});armed="";invite=d.invite;list(d.teams)}
+          else{const d=await call("delete",{slug,confirm:slug});armed="";list(d.teams,"Équipe archivée (ses données sont gardées dans le dossier equipes-supprimees du serveur).")}
+        }catch(e){msg(e.message)}
       });
     });
   }
@@ -799,28 +814,57 @@ function showLogin(){
   return new Promise(resolve=>{
     const el=document.createElement("div");el.id="login";
     let last="";try{last=localStorage.getItem("inv-team")||""}catch(e){}
-    function home(){
-      el.innerHTML='<div class="lg"><div class="lgb"><span class="mark" aria-hidden="true"></span><span class="bt"><span class="bn">Loliche</span> <span class="br">Racing</span></span></div>'+
+    const head='<div class="lgb"><span class="mark" aria-hidden="true"></span><span class="bt"><span class="bn">Loliche</span> <span class="br">Racing</span></span></div>';
+    const done=(d,tm)=>{team=d.team;try{localStorage.setItem("inv-team",tm)}catch(x){}el.remove();resolve()};
+    function home(prefill){
+      const tm0=prefill!=null?prefill:last;
+      el.innerHTML='<div class="lg">'+head+
         '<p class="lgs">Connecte-toi à ton équipe pour retrouver ton inventaire, tes voitures et tes courses.</p>'+
-        '<form class="card" id="lgF" novalidate><div class="f"><label for="lgT">Équipe</label><input id="lgT" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" value="'+esc(last)+'"></div>'+
+        '<form class="card" id="lgF" novalidate><div class="f"><label for="lgT">Équipe</label><input id="lgT" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" value="'+esc(tm0)+'"></div>'+
         '<div class="f"><label for="lgP">Mot de passe</label><input id="lgP" name="password" type="password" autocomplete="current-password"></div>'+
         '<p class="lgerr" id="lgE" role="alert"></p><button class="btn pri" id="lgGo" type="submit">Se connecter</button></form>'+
-        '<button class="lgl" id="lgA" type="button">Administration</button></div>';
+        '<button class="lgl" id="lgN" type="button">Première connexion ? Activer mon équipe</button>'+
+        '<button class="lgl" id="lgA" type="button" style="margin-top:0">Administration</button></div>';
       const f=el.querySelector("#lgF"),e=el.querySelector("#lgE"),go=el.querySelector("#lgGo");
       f.onsubmit=async ev=>{
         ev.preventDefault();e.textContent="";
         const tm=el.querySelector("#lgT").value.trim(),pw=el.querySelector("#lgP").value;
         if(!tm||!pw){e.textContent="Entre le nom de l'équipe et le mot de passe.";return}
         go.disabled=true;
-        try{
-          const d=await postJson("api/login",{team:tm,password:pw});
-          team=d.team;try{localStorage.setItem("inv-team",tm)}catch(x){}
-          el.remove();resolve();return;
-        }catch(x){e.textContent=x.status?x.message:"Le serveur ne répond pas. Vérifie ta connexion."}
+        try{done(await postJson("api/login",{team:tm,password:pw}),tm);return}
+        catch(x){
+          if(x.status===403){activate(tm);return}
+          e.textContent=x.status?x.message:"Le serveur ne répond pas. Vérifie ta connexion."
+        }
         go.disabled=false;const p=el.querySelector("#lgP");p.value="";p.focus();
       };
-      el.querySelector("#lgA").onclick=()=>adminUI(el,home);
-      (last?el.querySelector("#lgP"):el.querySelector("#lgT")).focus();
+      el.querySelector("#lgN").onclick=()=>activate(el.querySelector("#lgT").value.trim());
+      el.querySelector("#lgA").onclick=()=>adminUI(el,()=>home());
+      (tm0?el.querySelector("#lgP"):el.querySelector("#lgT")).focus();
+    }
+    function activate(tm0){
+      el.innerHTML='<div class="lg">'+head+
+        '<p class="lgs">Première connexion : entre le code d\'activation que l\'administrateur t\'a donné, puis choisis le mot de passe de ton équipe.</p>'+
+        '<form class="card" id="acF" novalidate><div class="f"><label for="acT">Équipe</label><input id="acT" autocomplete="username" autocapitalize="off" spellcheck="false" value="'+esc(tm0||"")+'"></div>'+
+        '<div class="f"><label for="acC">Code d\'activation</label><input id="acC" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></div>'+
+        '<div class="f"><label for="acP">Choisis ton mot de passe (8 caractères ou plus)</label><input id="acP" type="password" autocomplete="new-password"></div>'+
+        '<div class="f"><label for="acQ">Répète le mot de passe</label><input id="acQ" type="password" autocomplete="new-password"></div>'+
+        '<p class="lgerr" id="acE" role="alert"></p><button class="btn pri" id="acGo" type="submit">Activer et entrer</button></form>'+
+        '<button class="lgl" id="acB" type="button">Retour à la connexion</button></div>';
+      const e=el.querySelector("#acE"),go=el.querySelector("#acGo");
+      el.querySelector("#acB").onclick=()=>home(el.querySelector("#acT").value.trim());
+      el.querySelector("#acF").onsubmit=async ev=>{
+        ev.preventDefault();e.textContent="";
+        const tm=el.querySelector("#acT").value.trim(),code=el.querySelector("#acC").value.trim(),p1=el.querySelector("#acP").value,p2=el.querySelector("#acQ").value;
+        if(!tm||!code){e.textContent="Entre le nom de l'équipe et le code d'activation.";return}
+        if(p1.length<8){e.textContent="Le mot de passe doit avoir au moins 8 caractères.";return}
+        if(p1!==p2){e.textContent="Les deux mots de passe ne sont pas identiques.";return}
+        go.disabled=true;
+        try{done(await postJson("api/activate",{team:tm,code,password:p1}),tm);return}
+        catch(x){e.textContent=x.status?x.message:"Le serveur ne répond pas. Vérifie ta connexion."}
+        go.disabled=false;
+      };
+      (tm0?el.querySelector("#acC"):el.querySelector("#acT")).focus();
     }
     home();document.body.appendChild(el);
   });

@@ -81,6 +81,7 @@ try {
     const x = j.teams[k] || {};
     if (!/^[a-z0-9-]{1,40}$/.test(k)) continue;
     teams[k] = { name: String(x.name || k).slice(0, 60), salt: String(x.salt || ""), hash: String(x.hash || ""), share: !!x.share, created: String(x.created || "") };
+    if (x.invite && /^[0-9a-f]{64}$/.test(String(x.invite.h)) && Number(x.invite.exp) > 0) teams[k].invite = { h: String(x.invite.h), exp: Number(x.invite.exp) };
   }
 } catch (e) {
   if (e.code !== "ENOENT") {
@@ -110,6 +111,17 @@ function pwOk(t, pw) {
   const g = Buffer.from(t.hash, "hex");
   return g.length === h.length && crypto.timingSafeEqual(h, g);
 }
+/* code d'activation : l'administrateur le donne à l'équipe, qui choisit alors son propre mot de passe */
+const INVITE_MS = 14 * 24 * 3600 * 1000;
+const INVITE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const normCode = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+function newInvite(t) {
+  let c = "";
+  for (let i = 0; i < 8; i++) c += INVITE_CHARS[crypto.randomInt(INVITE_CHARS.length)];
+  t.invite = { h: sha256(c), exp: Date.now() + INVITE_MS };
+  return c.slice(0, 4) + "-" + c.slice(4);
+}
+const inviteOk = (t, code) => !!(t && !t.hash && t.invite && t.invite.exp > Date.now() && safeEq(sha256(normCode(code)), t.invite.h));
 const pwValid = (pw) => typeof pw === "string" && pw.length >= 8 && pw.length <= 200;
 
 /* sessions : on ne garde que l'empreinte du jeton, sur disque, pour survivre aux redémarrages */
@@ -467,7 +479,7 @@ const ADMIN_ON = UPDATE_KEY.length >= 12;
 const teamRow = (slug) => {
   const st = teamStore(slug), t = teams[slug];
   const n = (o) => Object.keys(o).length;
-  return { slug, name: t.name, share: !!t.share, hasPassword: !!t.hash, created: t.created, parts: n(st.parts), cars: n(st.cars), races: n(st.races), moves: n(st.moves) };
+  return { slug, name: t.name, share: !!t.share, hasPassword: !!t.hash, invite: !t.hash && t.invite && t.invite.exp > Date.now() ? t.invite.exp : 0, created: t.created, parts: n(st.parts), cars: n(st.cars), races: n(st.races), moves: n(st.moves) };
 };
 const teamList = () => Object.keys(teams).sort((a, b) => teams[a].name.localeCompare(teams[b].name, "fr")).map(teamRow);
 async function handleAdmin(req, res, p, ip) {
@@ -482,22 +494,36 @@ async function handleAdmin(req, res, p, ip) {
     const slug = slugify(name);
     if (name.length < 2 || name.length > 40 || !slug) return json(res, 400, { error: "Le nom de l'équipe doit avoir de 2 à 40 caractères (lettres ou chiffres)." });
     if (RESERVED.has(slug) || teams[slug]) return json(res, 409, { error: "Une équipe porte déjà ce nom (ou un nom très proche)." });
-    if (!pwValid(body.password)) return json(res, 400, { error: "Le mot de passe doit avoir au moins 8 caractères." });
+    const given = body.password != null && body.password !== "";
+    if (given && !pwValid(body.password)) return json(res, 400, { error: "Le mot de passe doit avoir au moins 8 caractères." });
     if (Object.keys(teams).length >= MAX_TEAMS) return json(res, 413, { error: "Limite d'équipes atteinte." });
     teams[slug] = { name, salt: "", hash: "", share: false, created: new Date().toISOString() };
-    setPw(teams[slug], body.password);
+    let code = "";
+    if (given) setPw(teams[slug], body.password);
+    else code = newInvite(teams[slug]);
     teamStore(slug);
     saveTeams();
-    return json(res, 200, { teams: teamList() });
+    return json(res, 200, { teams: teamList(), invite: code ? { slug, name, code, until: teams[slug].invite.exp } : null });
   }
   const slug = String(body.slug || "");
   if (!teams[slug]) return json(res, 404, { error: "Équipe introuvable." });
   if (p === "/api/admin/password") {
     if (!pwValid(body.password)) return json(res, 400, { error: "Le mot de passe doit avoir au moins 8 caractères." });
     setPw(teams[slug], body.password);
+    delete teams[slug].invite;
     saveTeams();
     dropSessions(slug);
     return json(res, 200, { teams: teamList() });
+  }
+  if (p === "/api/admin/invite") {
+    const t = teams[slug];
+    if (t.hash && body.reset !== true) return json(res, 400, { error: "Cette équipe a déjà un mot de passe. Confirme la réinitialisation." });
+    t.hash = "";
+    t.salt = "";
+    const code = newInvite(t);
+    saveTeams();
+    dropSessions(slug);
+    return json(res, 200, { teams: teamList(), invite: { slug, name: t.name, code, until: t.invite.exp } });
   }
   if (p === "/api/admin/delete") {
     if (String(body.confirm || "") !== slug) return json(res, 400, { error: "Confirmation manquante." });
@@ -576,9 +602,24 @@ const server = http.createServer(async (req, res) => {
       const ok = !!t && pwOk(t, body.password);
       if (!ok) {
         noteFail(ip);
-        if (t && !t.hash) return json(res, 403, { error: "Cette équipe n'a pas encore de mot de passe. L'administrateur doit en définir un." });
+        if (t && !t.hash) return json(res, 403, { error: "Cette équipe n'est pas encore activée. Entre le code d'activation donné par l'administrateur.", activate: true });
         return json(res, 401, { error: "Équipe ou mot de passe incorrect." });
       }
+      const tok = startSession(slug);
+      return send(res, 200, "application/json; charset=utf-8", JSON.stringify({ team: teamInfo(slug) }), { "Set-Cookie": cookieHeader(req, tok, SESS_MS / 1000) });
+    }
+    if (method === "POST" && p === "/api/activate") {
+      const body = await readBody(req);
+      if (!isObj(body)) return json(res, 400, { error: "objet attendu" });
+      const slug = slugify(body.team), t = teams[slug];
+      if (!pwValid(body.password)) return json(res, 400, { error: "Le mot de passe doit avoir au moins 8 caractères." });
+      if (!inviteOk(t, body.code)) {
+        noteFail(ip);
+        return json(res, 401, { error: "Code d'activation incorrect ou expiré. Demande-en un nouveau à l'administrateur." });
+      }
+      setPw(t, body.password);
+      delete t.invite;
+      saveTeams();
       const tok = startSession(slug);
       return send(res, 200, "application/json; charset=utf-8", JSON.stringify({ team: teamInfo(slug) }), { "Set-Cookie": cookieHeader(req, tok, SESS_MS / 1000) });
     }

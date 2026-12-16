@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.15-1",
-  "notes": "Profils d'équipe : page de connexion, données séparées par équipe, administration, partage anonyme pour la pression des pneus.",
+  "version": "2026.12.15-2",
+  "notes": "Profils d'équipe : l'équipe choisit son propre mot de passe à sa première connexion avec un code d'activation.",
   "files": {
-    "server.js": "79e6d4fd10b2a2257061497c4b5835497a8eb37f33cc38e880be3c4037273ca1",
-    "index.html": "078acbaec729506df565361f0a1c1dcb4c381c649e3d98ba922f925f22f5a54e",
+    "server.js": "c88dbcb4634de68bd97b90138d5a9b1b17631566811e4ef1118b468385a210b5",
+    "index.html": "289d2d04e7fb2476298b6b70e93b55a25b366a1da254bf556abd77a017fe0da3",
     "qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
   }
 }
