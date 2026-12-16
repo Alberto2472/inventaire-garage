@@ -379,12 +379,41 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-sh
 .mh b{font:700 1.15rem var(--mono)}
 .mh small{color:var(--mut);font-size:.7rem;text-transform:uppercase;letter-spacing:.1em}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.brand{min-width:0}.bt{flex-wrap:wrap;row-gap:0}
+.lo{font:600 .8rem var(--body);background:rgba(255,255,255,.09);color:var(--hdr-ink);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:0 12px;min-height:36px;cursor:pointer;white-space:nowrap}
+.lo:hover{background:rgba(255,255,255,.16)}
+#login{position:fixed;inset:0;z-index:1000;background:var(--bg);color:var(--ink);overflow:auto;padding:max(20px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+#login .lg{max-width:440px;margin:6vh auto 0}
+#login .lgb{display:flex;align-items:center;gap:12px;font:700 1.7rem/1 var(--display);letter-spacing:.07em;text-transform:uppercase;margin-bottom:6px}
+#login .lgb .bt{transform:skewX(-8deg)}
+#login .lgs{color:var(--mut);margin:0 0 20px}
+#login .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 1px 0 rgba(22,25,28,.04),0 10px 30px rgba(22,25,28,.07)}
+#login .f{margin-bottom:14px}
+#login .lgerr{color:var(--bad,#b3261e);min-height:1.3em;margin:0 0 10px;font-size:.92rem}
+#login .btn{width:100%}
+#login .lgl{display:block;margin:18px auto 0;background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;font:inherit;font-size:.88rem;padding:8px}
+#login .adm{max-width:720px;margin:4vh auto 0}
+#login .adm h2{margin:0 0 4px;font:700 1.25rem var(--display);letter-spacing:.04em;text-transform:uppercase}
+#login .trow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
+#login .trow:first-of-type{border-top:0}
+#login .trow .tn{min-width:0;flex:1 1 200px}
+#login .trow .tn b{display:block;overflow-wrap:anywhere}
+#login .trow .tn span{color:var(--mut);font-size:.85rem}
+#login .trow .ta{display:flex;gap:8px;flex-wrap:wrap}
+#login .trow .btn{width:auto}
+#login .tpw{flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap}
+#login .tpw input{flex:1 1 180px}
+#login .adm .card+.card{margin-top:16px}
+#login .adm .acts{margin-top:4px}
+#login .adm .btn{width:auto}
+#login .okm{color:var(--ok,#1b7a3a)}
 </style>
 
 <div class="wrap">
 <header class="top">
   <div class="bar">
     <a class="brand" href="#accueil" aria-label="Loliche Racing, accueil"><span class="mark" aria-hidden="true"></span><span class="bt"><span class="bn">Loliche</span> <span class="br">Racing</span></span></a>
+    <button class="lo" id="logoutBtn" type="button" hidden>Déconnexion</button>
   </div>
   <nav class="tabs" aria-label="Sections">
     <a href="#accueil" data-tab="home">Accueil</a>
@@ -583,6 +612,16 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-sh
         <label class="btn" for="rFile" style="display:inline-flex;align-items:center">Restaurer une sauvegarde</label><button class="hq" type="button" data-help="restore" aria-label="Aide" aria-expanded="false">?</button>
         <input class="sr" type="file" id="rFile" accept=".json,application/json">
       </div>
+      <div id="teamBox" hidden>
+        <h3 class="updh">Mon équipe</h3>
+        <p class="hint" id="tInfo"></p>
+        <label class="lrow"><input type="checkbox" id="tShare"><span>Partager mes températures et mes pressions, de façon anonyme, avec les autres équipes (et recevoir les leurs)</span></label>
+        <p class="hint">Rien d'autre n'est partagé : ni le nom de l'équipe, ni les voitures, ni les circuits, ni les dates. Ces données servent seulement à affiner le calcul de la pression à froid.</p>
+        <div class="f"><label for="tPwOld">Mot de passe actuel</label><input id="tPwOld" type="password" autocomplete="current-password"></div>
+        <div class="f"><label for="tPwNew">Nouveau mot de passe (8 caractères ou plus)</label><input id="tPwNew" type="password" autocomplete="new-password"></div>
+        <div class="acts"><button class="btn" id="tPwGo" type="button">Changer le mot de passe</button><button class="btn" id="tOut" type="button">Se déconnecter</button></div>
+        <p class="hint" id="tMsg" role="status"></p>
+      </div>
       <div id="updBox" hidden>
         <h3 class="updh">Mises à jour du site</h3>
         <p class="hint" id="updInfo"></p>
@@ -649,6 +688,7 @@ function httpDb(){
   const subs=[],meta={fromCache:false,hasPendingWrites:false};
   async function api(method,path,body){
     const r=await fetch("api/"+path,{method,cache:"no-store",headers:body!==undefined?{"Content-Type":"application/json"}:{},body:body!==undefined?JSON.stringify(body):undefined});
+    if(r.status===401&&team)sessionLost();
     if(!r.ok){const e=new Error("http "+r.status);e.code=r.status===401?"not_granted":(r.status===413?"quota_exceeded":"unavailable");throw e}
     return r.status===204?null:r.json();
   }
@@ -688,13 +728,149 @@ function httpDb(){
     })
   };
 }
+/* ---------- équipes : connexion, administration ---------- */
+let team=null,lostFlag=false;
+function sessionLost(){if(lostFlag)return;lostFlag=true;location.reload()}
+function setBrand(name){
+  name=String(name||"Loliche Racing").trim()||"Loliche Racing";
+  const w=name.split(/\s+/),last=w.pop()||"";
+  const bn=document.querySelector(".brand .bn"),br=document.querySelector(".brand .br"),b=document.querySelector(".brand");
+  if(bn){bn.textContent=w.join(" ");bn.hidden=!w.length}
+  if(br)br.textContent=last;
+  if(b){b.setAttribute("aria-label",name+", accueil");b.style.fontSize=name.length>24?".95rem":(name.length>15?"1.2rem":"")}
+  document.title=name==="Loliche Racing"?name:name+" · Loliche Racing";
+}
+async function postJson(url,body,headers){
+  const r=await fetch(url,{method:"POST",cache:"no-store",headers:Object.assign({"Content-Type":"application/json"},headers||{}),body:JSON.stringify(body||{})});
+  let d={};try{d=await r.json()}catch(e){}
+  if(!r.ok){const e=new Error(d.error||(r.status===429?"Trop d'essais. Réessaie dans quelques minutes.":"Erreur "+r.status));e.status=r.status;throw e}
+  return d;
+}
+function adminUI(box,onBack){
+  let key="";
+  const fmtD=s=>{const d=new Date(s);return isNaN(d)?"":d.toLocaleDateString("fr-CA",{year:"numeric",month:"short",day:"numeric"})};
+  const call=(p,b)=>postJson("api/admin/"+p,b,{"X-Update-Key":key});
+  let armed="";
+  function msg(s,ok){const m=box.querySelector("#adMsg");if(m){m.textContent=s||"";m.className="lgerr"+(ok?" okm":"")}}
+  function ask(){
+    box.innerHTML='<div class="adm"><div class="lgb"><span class="mark" aria-hidden="true"></span><span>Administration</span></div>'+
+      '<p class="lgs">Entre la clé secrète du serveur (celle de demarrer.bat) pour gérer les équipes. Elle n\'est pas conservée.</p>'+
+      '<form class="card" id="adKeyF" novalidate><div class="f"><label for="adKey">Clé secrète</label><input id="adKey" type="password" autocomplete="off"></div><p class="lgerr" id="adMsg" role="alert"></p>'+
+      '<div class="acts"><button class="btn pri" type="submit">Ouvrir</button><button class="btn" type="button" id="adBack">Retour</button></div></form></div>';
+    box.querySelector("#adBack").onclick=onBack;
+    box.querySelector("#adKeyF").onsubmit=async ev=>{
+      ev.preventDefault();key=box.querySelector("#adKey").value;
+      try{const d=await call("teams");key=key;list(d.teams)}catch(e){msg(e.message)}
+    };
+    box.querySelector("#adKey").focus();
+  }
+  function list(ts){
+    box.innerHTML='<div class="adm"><div class="lgb"><span class="mark" aria-hidden="true"></span><span>Administration</span></div>'+
+      '<div class="card"><h2>Équipes ('+ts.length+')</h2>'+(ts.length?ts.map(x=>'<div class="trow" data-slug="'+esc(x.slug)+'"><div class="tn"><b>'+esc(x.name)+'</b><span>'+(x.hasPassword?"Mot de passe défini":"Aucun mot de passe : définis-en un")+" · "+x.parts+" pièces · "+x.cars+" voitures · "+x.races+" courses"+(x.share?" · partage actif":"")+(x.created?" · créée le "+esc(fmtD(x.created)):"")+'</span></div>'+
+        '<div class="ta"><button class="btn sm" type="button" data-a="pw">'+(x.hasPassword?"Changer le mot de passe":"Définir le mot de passe")+'</button><button class="btn sm" type="button" data-a="del">'+(armed===x.slug?"Confirmer l\'archivage":"Archiver")+'</button></div></div>').join(""):'<p class="hint">Aucune équipe pour l\'instant.</p>')+'</div>'+
+      '<form class="card" id="adNew" novalidate><h2>Nouvelle équipe</h2><div class="f"><label for="adN">Nom de l\'équipe</label><input id="adN" maxlength="40" autocomplete="off"></div>'+
+      '<div class="f"><label for="adP">Mot de passe (8 caractères ou plus)</label><input id="adP" type="text" autocomplete="off" spellcheck="false"></div><p class="lgerr" id="adMsg" role="alert"></p>'+
+      '<div class="acts"><button class="btn pri" type="submit">Créer l\'équipe</button><button class="btn" type="button" id="adBack">Retour à la connexion</button></div></form></div>';
+    box.querySelector("#adBack").onclick=onBack;
+    box.querySelector("#adNew").onsubmit=async ev=>{
+      ev.preventDefault();
+      try{const d=await call("create",{name:box.querySelector("#adN").value,password:box.querySelector("#adP").value});armed="";list(d.teams);msg("Équipe créée. Donne-lui son nom et son mot de passe.",true)}catch(e){msg(e.message)}
+    };
+    box.querySelectorAll(".trow").forEach(row=>{
+      row.addEventListener("click",async ev=>{
+        const b=ev.target.closest("button[data-a]");if(!b)return;
+        const slug=row.dataset.slug;
+        if(b.dataset.a==="pw"){
+          if(row.querySelector(".tpw"))return;
+          const w=document.createElement("div");w.className="tpw";
+          w.innerHTML='<input type="text" autocomplete="off" spellcheck="false" placeholder="Nouveau mot de passe (8 caractères ou plus)" aria-label="Nouveau mot de passe"><button class="btn sm pri" type="button">Enregistrer</button>';
+          row.appendChild(w);const inp=w.querySelector("input");inp.focus();
+          w.querySelector("button").onclick=async()=>{try{const d=await call("password",{slug,password:inp.value});armed="";list(d.teams);msg("Mot de passe enregistré. Les appareils de cette équipe devront se reconnecter.",true)}catch(e){msg(e.message)}};
+        }else{
+          if(armed!==slug){armed=slug;b.textContent="Confirmer l\'archivage";setTimeout(()=>{if(armed===slug&&b.isConnected){armed="";b.textContent="Archiver"}},4000);return}
+          try{const d=await call("delete",{slug,confirm:slug});armed="";list(d.teams);msg("Équipe archivée (ses données sont gardées dans le dossier equipes-supprimees du serveur).",true)}catch(e){msg(e.message)}
+        }
+      });
+    });
+  }
+  ask();
+}
+function showLogin(){
+  return new Promise(resolve=>{
+    const el=document.createElement("div");el.id="login";
+    let last="";try{last=localStorage.getItem("inv-team")||""}catch(e){}
+    function home(){
+      el.innerHTML='<div class="lg"><div class="lgb"><span class="mark" aria-hidden="true"></span><span class="bt"><span class="bn">Loliche</span> <span class="br">Racing</span></span></div>'+
+        '<p class="lgs">Connecte-toi à ton équipe pour retrouver ton inventaire, tes voitures et tes courses.</p>'+
+        '<form class="card" id="lgF" novalidate><div class="f"><label for="lgT">Équipe</label><input id="lgT" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" value="'+esc(last)+'"></div>'+
+        '<div class="f"><label for="lgP">Mot de passe</label><input id="lgP" name="password" type="password" autocomplete="current-password"></div>'+
+        '<p class="lgerr" id="lgE" role="alert"></p><button class="btn pri" id="lgGo" type="submit">Se connecter</button></form>'+
+        '<button class="lgl" id="lgA" type="button">Administration</button></div>';
+      const f=el.querySelector("#lgF"),e=el.querySelector("#lgE"),go=el.querySelector("#lgGo");
+      f.onsubmit=async ev=>{
+        ev.preventDefault();e.textContent="";
+        const tm=el.querySelector("#lgT").value.trim(),pw=el.querySelector("#lgP").value;
+        if(!tm||!pw){e.textContent="Entre le nom de l'équipe et le mot de passe.";return}
+        go.disabled=true;
+        try{
+          const d=await postJson("api/login",{team:tm,password:pw});
+          team=d.team;try{localStorage.setItem("inv-team",tm)}catch(x){}
+          el.remove();resolve();return;
+        }catch(x){e.textContent=x.status?x.message:"Le serveur ne répond pas. Vérifie ta connexion."}
+        go.disabled=false;const p=el.querySelector("#lgP");p.value="";p.focus();
+      };
+      el.querySelector("#lgA").onclick=()=>adminUI(el,home);
+      (last?el.querySelector("#lgP"):el.querySelector("#lgT")).focus();
+    }
+    home();document.body.appendChild(el);
+  });
+}
+function initTeam(){
+  if(!team)return;
+  setBrand(team.name);
+  $("logoutBtn").hidden=false;$("teamBox").hidden=false;
+  $("tInfo").textContent="Équipe : "+team.name+".";
+  $("tShare").checked=!!team.share;
+}
+async function logout(){try{await postJson("api/logout",{})}catch(e){}location.reload()}
+$("logoutBtn").addEventListener("click",logout);
+$("tOut").addEventListener("click",logout);
+const tMsg=(s,ok)=>{const m=$("tMsg");m.textContent=s||"";m.style.color=ok?"var(--ok,#1b7a3a)":""};
+$("tShare").addEventListener("change",async()=>{
+  const want=$("tShare").checked;
+  try{const r=await fetch("api/team",{method:"PATCH",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({share:want})});
+    if(r.status===401){sessionLost();return}
+    if(!r.ok)throw new Error();
+    team=(await r.json()).team;tMsg(want?"Partage activé. Tu reçois aussi les données anonymes des autres équipes.":"Partage désactivé.",true);loadPool();
+  }catch(e){$("tShare").checked=!want;tMsg("Impossible de changer ce réglage pour l'instant.")}
+});
+$("tPwGo").addEventListener("click",async()=>{
+  const o=$("tPwOld").value,n=$("tPwNew").value;
+  if(!o){$("tPwOld").focus();tMsg("Entre ton mot de passe actuel.");return}
+  if(n.length<8){$("tPwNew").focus();tMsg("Le nouveau mot de passe doit avoir au moins 8 caractères.");return}
+  try{await postJson("api/team/password",{old:o,new:n});$("tPwOld").value="";$("tPwNew").value="";tMsg("Mot de passe changé. Les autres appareils de l'équipe devront se reconnecter.",true)}
+  catch(e){tMsg(e.status===401?"Le mot de passe actuel est incorrect.":e.message)}
+});
+/* données anonymes des autres équipes, pour la pression des pneus */
+async function loadPool(){
+  if(mode!=="server"||!team)return;
+  try{
+    const r=await fetch("api/pool",{cache:"no-store"});if(!r.ok)return;
+    POOL=buildPool(await r.json());updateCalc();
+  }catch(e){}
+}
 async function connect(){
   if(window.claude&&typeof window.claude.use==="function"){
     let d=null;try{d=await window.claude.use("db")}catch(e){}
     if(d){mode="claude";return d}
     return null;
   }
-  try{const h=httpDb();await h.start();mode="server";return h}catch(e){return null}
+  try{
+    let me=null;try{me=await fetch("api/me",{cache:"no-store"})}catch(e){}
+    if(me&&me.status===401)await showLogin();
+    else if(me&&me.ok)team=(await me.json()).team;
+    const h=httpDb();await h.start();mode="server";initTeam();return h
+  }catch(e){return null}
 }
 const defaultBase=()=>mode==="server"?location.href.replace(/[#?].*$/,""):ARTIFACT_URL;
 const baseUrl=()=>(cfg.baseUrl||defaultBase()).replace(/#.*$/,"");
@@ -1222,6 +1398,9 @@ const fnum=v=>{if(v==null||v==="")return null;const n=parseFloat(String(v).repla
 const fstrict=v=>/^-?\d+([.,]\d+)?$/.test(String(v).trim());
 const p4=o=>{o=o&&typeof o==="object"?o:{};return{fl:fnum(o.fl),fr:fnum(o.fr),rl:fnum(o.rl),rr:fnum(o.rr)}};
 const PSI_ATM=14.7,KELVIN=273.15,DEF_DT={f:45,r:35},PRIOR=1;
+/* a priori du ΔT : valeurs typiques, ou moyenne des séances anonymes des autres équipes quand le partage est actif */
+let POOL=null;
+function priorOf(ax){const p=POOL&&POOL[ax];return p&&p.n>=5?{dt:p.m,w:Math.min(3,1+p.n/15)}:{dt:DEF_DT[ax],w:PRIOR}}
 const CORNERS=[["fl","AVG"],["fr","AVD"],["rl","ARG"],["rr","ARD"]];
 const AXLES={f:["fl","fr"],r:["rl","rr"]};
 const axleOf=k=>k[0]==="f"?"f":"r";
@@ -1257,7 +1436,8 @@ function predict(S,corner,trk){
   const ax=axleOf(corner),ks=AXLES[ax];
   const axs=S.map(s=>{const a=ks.map(x=>s.c[x]).filter(x=>x!=null);return a.length?{v:avg(a),trk:s.trk}:null}).filter(Boolean);
   const A=wstat(axs.map(x=>x.v));
-  let base=A.n?A.m:DEF_DT[ax],usedTrk=false;
+  const pri=priorOf(ax);
+  let base=A.n?A.m:pri.dt,usedTrk=false;
   if(trk!=null&&A.n>=4){
     const pr=axs.filter(x=>x.trk!=null).slice(0,8);
     if(pr.length>=4){
@@ -1269,13 +1449,13 @@ function predict(S,corner,trk){
       }
     }
   }
-  base=(A.n*base+PRIOR*DEF_DT[ax])/(A.n+PRIOR);
+  base=(A.n*base+pri.w*pri.dt)/(A.n+pri.w);
   const offs=S.map(s=>{if(s.c[corner]==null)return null;const a=ks.map(x=>s.c[x]).filter(x=>x!=null);return s.c[corner]-avg(a)}).filter(x=>x!=null);
   const O=wstat(offs),off=O.n?O.n/(O.n+2)*O.m:0;
   return{dt:base+off,n:A.n,sd:A.sd,usedTrk};
 }
 function confOf(n,sd){
-  if(!n)return{k:"def",t:"Estimation de départ"};
+  if(!n)return{k:"def",t:POOL&&((POOL.f&&POOL.f.n>=5)||(POOL.r&&POOL.r.n>=5))?"Estimation de départ · données d'autres équipes":"Estimation de départ"};
   const s=n+" séance"+(n>1?"s":"");
   if(n<3)return{k:"low",t:"Confiance faible · "+s};
   return sd!=null&&sd<=8?{k:"ok",t:"Bonne confiance · "+s}:{k:"mid",t:"Confiance moyenne · "+s};
@@ -1343,6 +1523,25 @@ function bestSug(list,trackLow){
   });
   return best;
 }
+/* séances anonymes des autres équipes → ΔT moyen par essieu (10 % des valeurs extrêmes écartées) */
+function buildPool(d){
+  if(!d||!d.enabled)return{enabled:false,n:0,f:null,r:null,teams:0};
+  const A={f:[],r:[]};
+  (d.sessions||[]).forEach(s=>{
+    const ds={};
+    CORNERS.forEach(([k])=>{const p=s.c&&s.c[k];if(p&&okP(fnum(p[0]),fnum(p[1]),fnum(s.a)))ds[k]=dTfrom(+p[0],+p[1],+s.a)});
+    ["f","r"].forEach(ax=>{const a=AXLES[ax].map(k=>ds[k]).filter(x=>x!=null);if(a.length)A[ax].push(avg(a))});
+  });
+  const tm=a=>{if(a.length<5)return null;const b=a.slice().sort((x,y)=>x-y),k=Math.floor(b.length*.1),c=b.slice(k,b.length-k);return{m:avg(c),n:a.length}};
+  const f=tm(A.f),r=tm(A.r);
+  return{enabled:true,teams:d.teams||0,n:Math.max(A.f.length,A.r.length),f,r};
+}
+function poolHint(){
+  if(mode!=="server"||!team)return "";
+  if(!POOL||!POOL.enabled)return '<p class="hint">Pour affiner ce calcul avec les données anonymes des autres équipes, active le partage dans Étiquettes, Réglages et sauvegarde.</p>';
+  if(POOL.n<5)return '<p class="hint">Partage actif. Il n\'y a pas encore assez de séances d\'autres équipes pour améliorer l\'estimation.</p>';
+  return '<p class="hint">Estimation affinée avec '+POOL.n+" séances anonymes de "+(POOL.teams>1?POOL.teams+" autres équipes":"1 autre équipe")+". Tes propres séances ont toujours la priorité.</p>";
+}
 function updateCalc(){
   if(view!=="races"||racesSub!=="calc")return;
   if(fresh.cars&&!calcInit){
@@ -1395,7 +1594,7 @@ function updateCalc(){
   out.innerHTML='<div class="tires">'+tiles+"</div>"+axl+
     (low?'<p class="warnp">Une pression à froid sous 26 psi est risquée pour des pneus de course (déformation de l\'épaulement). Vérifie ta cible à chaud.</p>':"")+
     (!S.length?'<p class="hint">Aucune séance avec pressions à froid et à chaud pour l\'instant : le résultat vient des valeurs typiques rapportées en piste. Enregistre une course avec l\'air, les pressions à froid et à chaud pour personnaliser le calcul.</p>':"")+
-    '<div class="acts"><button class="btn sm" data-act="calcrace" type="button">Ajouter une course avec ces pressions</button></div>';
+    poolHint()+'<div class="acts"><button class="btn sm" data-act="calcrace" type="button">Ajouter une course avec ces pressions</button></div>';
   const rd=CORNERS.map(([k,l])=>({l,v:fnum($("cH-"+k).value),t:axleOf(k)==="f"?tf:tr})).filter(x=>x.v!=null&&x.t!=null);
   fix.innerHTML=rd.length?'<dl class="facts">'+rd.map(x=>{const d=x.v-x.t;return "<dt>"+x.l+"</dt><dd>"+fp(x.v)+" → "+(Math.abs(d)<.3?"dans la cible":(d>0?"purger "+fp(d)+" psi":"ajouter "+fp(-d)+" psi"))+" (cible "+fp(x.t)+")</dd>"}).join("")+"</dl>":"";
 }
@@ -2061,6 +2260,7 @@ async function loadVersion(){
   try{
     const r=await fetch("api/version",{cache:"no-store"});if(!r.ok)return;
     const d=await r.json();
+    if(team&&!team.owner)return;
     $("updBox").hidden=false;
     $("updInfo").textContent="Version installée : "+d.version+(d.updates?".":". Les mises à jour ne sont pas activées sur ce serveur.");
     ["updKey","updCheck","updBack"].forEach(id=>{$(id).disabled=!d.updates});
@@ -2228,7 +2428,7 @@ setTimeout(()=>{if(!fresh.parts){slow=true;renderAll()}},10000);
 (async()=>{
   db=await connect();
   if(!db){dbErr={code:"absent"};renderAll();return}
-  loadVersion();
+  loadVersion();loadPool();setInterval(loadPool,10*60*1000);
   db.collection("cars").onSnapshot(s=>{
     cars=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,name:String(x.name||""),note:String(x.note||""),raw:x}}).sort((a,b)=>byFr(a.name,b.name));
     if(!s.metadata.fromCache)fresh.cars=true;live();renderAll()},onErr);

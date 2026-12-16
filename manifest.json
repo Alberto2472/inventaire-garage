@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.14-4",
-  "notes": "Maintenance : le choix des pièces est dans la même fenêtre, sous le type de maintenance (plus d'onglet).",
+  "version": "2026.12.15-1",
+  "notes": "Profils d'équipe : page de connexion, données séparées par équipe, administration, partage anonyme pour la pression des pneus.",
   "files": {
-    "server.js": "4f8810c8e7accbb83aae0becdbeacf6bd8a65f09b9af9a2965f7a34e4bcf15c8",
-    "index.html": "3b9b96f38cc2392c99b2547d226cdfb782c104d78a3a9ca4093a4f1b2febc26a",
+    "server.js": "79e6d4fd10b2a2257061497c4b5835497a8eb37f33cc38e880be3c4037273ca1",
+    "index.html": "078acbaec729506df565361f0a1c1dcb4c381c649e3d98ba922f925f22f5a54e",
     "qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
   }
 }
