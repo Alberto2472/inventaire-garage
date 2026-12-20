@@ -167,7 +167,7 @@ function cookieHeader(req, tok, maxAge) {
 
 /* données de chaque équipe */
 const stores = new Map();
-const newStore = () => ({ rev: 0, cars: nul(), parts: nul(), races: nul(), setups: nul(), moves: nul(), maint: nul(), config: nul() });
+const newStore = () => ({ rev: 0, cars: nul(), parts: nul(), races: nul(), setups: nul(), moves: nul(), maint: nul(), config: nul(), files: nul() });
 function teamStore(slug) {
   let st = stores.get(slug);
   if (st) return st;
@@ -177,7 +177,7 @@ function teamStore(slug) {
   const file = path.join(dir, "data.json");
   try {
     const j = JSON.parse(fs.readFileSync(file, "utf8"));
-    st = { rev: Number(j.rev) || 0, cars: nul(j.cars), parts: nul(j.parts), races: nul(j.races), setups: nul(j.setups), moves: nul(j.moves), maint: nul(j.maint), config: nul(j.config) };
+    st = { rev: Number(j.rev) || 0, cars: nul(j.cars), parts: nul(j.parts), races: nul(j.races), setups: nul(j.setups), moves: nul(j.moves), maint: nul(j.maint), config: nul(j.config), files: nul(j.files) };
   } catch (e) {
     if (e.code !== "ENOENT") {
       console.error("Impossible de lire " + file + " : " + e.message);
@@ -568,6 +568,163 @@ async function handleUpdate(req, res, p, ip) {
   }
 }
 
+/* ---------- fichiers joints aux sessions (vidéo, log moteur…) ----------
+   Les fichiers sont gardés dans teams/<équipe>/fichiers/. Ils arrivent par morceaux de 8 Mo au plus :
+   un envoi coupé (réseau de la piste) reprend là où il s'est arrêté. */
+const MAX_UPLOAD = 100 * 1024 ** 3;
+const MAX_CHUNK = 16 * 1024 * 1024;
+const FILE_KINDS = new Set(["video", "log", "other"]);
+const PART_MS = 7 * 24 * 3600 * 1000;
+const filesDir = (st) => path.join(st.dir, "fichiers");
+const fileOf = (st, id, done) => path.join(filesDir(st), id + (done ? "" : ".part"));
+const busyFiles = new Set();
+const INLINE_TYPES = { mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm" };
+const extOf = (name) => (/\.([a-z0-9]{1,8})$/i.exec(name) || ["", ""])[1].toLowerCase();
+const cleanName = (s) => String(s || "").replace(/[\u0000-\u001f\u007f/\\]+/g, "_").replace(/\s+/g, " ").trim().slice(0, 200) || "fichier";
+function freeBytes(dir) {
+  try {
+    if (typeof fs.statfsSync !== "function") return Infinity;
+    const f = fs.statfsSync(dir);
+    return Number(f.bavail) * Number(f.bsize);
+  } catch (e) { return Infinity; }
+}
+const sizeOnDisk = (file) => { try { return fs.statSync(file).size; } catch (e) { return 0; } };
+async function dropFile(st, id) {
+  for (const done of [true, false]) { try { fs.unlinkSync(fileOf(st, id, done)); } catch (e) { /* déjà absent */ } }
+  delete st.files[id];
+}
+/* envois abandonnés depuis 7 jours et fichiers sans fiche : on fait le ménage */
+function cleanFiles() {
+  for (const [slug, st] of stores) {
+    try {
+      let changed = false;
+      for (const id of Object.keys(st.files)) {
+        const f = st.files[id];
+        if (!f || (!f.done && Date.now() - Date.parse(f.at || 0) > PART_MS && !busyFiles.has(slug + "/" + id)) || (f.raceId && !st.races[f.raceId])) { dropFile(st, id); changed = true; }
+      }
+      const dir = filesDir(st);
+      if (fs.existsSync(dir)) for (const n of fs.readdirSync(dir)) { const id = n.replace(/\.part$/, ""); if (!st.files[id]) fs.unlinkSync(path.join(dir, n)); }
+      if (changed) { st.rev++; persist(st); }
+    } catch (e) { console.error("Ménage des fichiers impossible (" + slug + ") : " + e.message); }
+  }
+}
+cleanFiles();
+setInterval(cleanFiles, 24 * 3600 * 1000).unref();
+/* ajoute un morceau au fichier en cours ; refuse tout ce qui dépasse la taille annoncée */
+function appendChunk(req, file, max) {
+  return new Promise((ok, ko) => {
+    const out = fs.createWriteStream(file, { flags: "a" });
+    let n = 0, failed = null;
+    req.on("data", (c) => {
+      n += c.length;
+      if (n > max && !failed) { failed = Object.assign(new Error("Morceau trop gros."), { status: 413 }); req.unpipe(out); out.end(); req.resume(); }
+    });
+    req.on("aborted", () => { failed = failed || Object.assign(new Error("Envoi interrompu."), { status: 400 }); out.end(); });
+    req.on("error", (e) => { failed = failed || e; out.end(); });
+    out.on("error", (e) => { failed = failed || e; });
+    out.on("close", () => (failed ? ko(failed) : ok(n)));
+    req.pipe(out);
+  });
+}
+async function handleFiles(req, res, url, p, store, slug) {
+  const method = req.method;
+  if (p === "/api/files") {
+    if (method !== "POST") return json(res, 405, { error: "POST requis" });
+    const body = await readBody(req);
+    if (!isObj(body)) return json(res, 400, { error: "objet attendu" });
+    const raceId = String(body.raceId || ""), kind = String(body.kind || ""), size = Number(body.size);
+    if (!ID_RE.test(raceId) || !store.races[raceId]) return json(res, 404, { error: "Session introuvable." });
+    if (!FILE_KINDS.has(kind)) return json(res, 400, { error: "Type de fichier inconnu." });
+    if (!Number.isSafeInteger(size) || size < 1 || size > MAX_UPLOAD) return json(res, 400, { error: "Taille de fichier invalide (100 Go au plus)." });
+    if (Object.keys(store.files).length >= MAX_DOCS) return json(res, 413, { error: "limite atteinte" });
+    fs.mkdirSync(filesDir(store), { recursive: true });
+    const pending = Object.values(store.files).filter((f) => f && !f.done).reduce((a, f) => a + f.size, 0);
+    if (size + pending + 2 * 1024 ** 3 > freeBytes(filesDir(store))) return json(res, 507, { error: "Il ne reste pas assez de place sur le disque du serveur." });
+    let id;
+    do id = crypto.randomBytes(9).toString("base64url");
+    while (store.files[id]);
+    const name = cleanName(body.name);
+    store.files[id] = { raceId, kind, name, size, type: String(body.type || "").slice(0, 100), at: new Date().toISOString(), done: false };
+    fs.writeFileSync(fileOf(store, id, false), "");
+    store.rev++;
+    await persist(store);
+    return json(res, 201, { id, received: 0 });
+  }
+  const m = /^\/api\/files\/([A-Za-z0-9_-]{1,64})$/.exec(p);
+  if (!m) return json(res, 404, { error: "Introuvable" });
+  const id = m[1], f = store.files[id];
+  if (!f) return json(res, 404, { error: "Fichier introuvable." });
+
+  if (method === "PUT") {
+    if (f.done) return json(res, 409, { received: f.size, done: true });
+    const key = slug + "/" + id;
+    if (busyFiles.has(key)) return json(res, 409, { error: "Envoi déjà en cours.", received: sizeOnDisk(fileOf(store, id, false)) });
+    const part = fileOf(store, id, false);
+    const have = sizeOnDisk(part);
+    if (Number(url.searchParams.get("offset")) !== have) { req.resume(); return json(res, 409, { received: have, done: false }); }
+    busyFiles.add(key);
+    try {
+      await appendChunk(req, part, Math.min(MAX_CHUNK, f.size - have));
+    } catch (e) {
+      fs.truncateSync(part, have);
+      throw e;
+    } finally {
+      busyFiles.delete(key);
+    }
+    const now = sizeOnDisk(part);
+    if (!store.files[id]) { try { fs.unlinkSync(part); } catch (e) {} return json(res, 404, { error: "Fichier supprimé pendant l'envoi." }); }
+    if (now === f.size) {
+      fs.renameSync(part, fileOf(store, id, true));
+      f.done = true;
+      f.at = new Date().toISOString();
+      store.rev++;
+      await persist(store);
+    }
+    return json(res, 200, { received: now, done: !!f.done });
+  }
+  if (method === "DELETE") {
+    await dropFile(store, id);
+    store.rev++;
+    await persist(store);
+    return noContent(res);
+  }
+  if (method !== "GET" && method !== "HEAD") return json(res, 405, { error: "Méthode non permise" });
+  if (url.searchParams.has("status")) return json(res, 200, { received: f.done ? f.size : sizeOnDisk(fileOf(store, id, false)), done: !!f.done });
+  if (!f.done) return json(res, 409, { error: "Le fichier n'est pas encore entièrement envoyé." });
+  const file = fileOf(store, id, true);
+  let total;
+  try { total = fs.statSync(file).size; } catch (e) { return json(res, 404, { error: "Fichier absent du disque." }); }
+  /* Seules les vidéos s'ouvrent dans la page ; tout le reste se télécharge (jamais affiché comme une page web). */
+  const vtype = f.kind === "video" && INLINE_TYPES[extOf(f.name)];
+  const inline = !!vtype && !url.searchParams.has("dl");
+  const ascii = f.name.replace(/[^A-Za-z0-9._ -]/g, "_");
+  const head = Object.assign({}, HEADERS, {
+    "Content-Type": vtype || "application/octet-stream",
+    "Content-Disposition": (inline ? "inline" : "attachment") + '; filename="' + ascii + "\"; filename*=UTF-8''" + encodeURIComponent(f.name),
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "private, no-cache",
+  });
+  let start = 0, end = total - 1, code = 200;
+  const rg = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || "").trim());
+  if (rg && total > 0) {
+    if (rg[1] === "" && rg[2] !== "") { start = Math.max(0, total - Number(rg[2])); }
+    else { start = Number(rg[1]); if (rg[2] !== "") end = Math.min(end, Number(rg[2])); }
+    if (!(start <= end && start < total)) {
+      res.writeHead(416, Object.assign(head, { "Content-Range": "bytes */" + total }));
+      return res.end();
+    }
+    code = 206;
+    head["Content-Range"] = "bytes " + start + "-" + end + "/" + total;
+  }
+  head["Content-Length"] = String(total ? end - start + 1 : 0);
+  res.writeHead(code, head);
+  if (method === "HEAD" || !total) return res.end();
+  const rs = fs.createReadStream(file, { start, end });
+  rs.on("error", () => res.destroy());
+  res.on("close", () => rs.destroy());
+  rs.pipe(res);
+}
+
 /* ---------- serveur ---------- */
 const server = http.createServer(async (req, res) => {
   try {
@@ -590,7 +747,8 @@ const server = http.createServer(async (req, res) => {
     if (method === "GET" && p === "/api/version") return json(res, 200, { version: localVersion(), updates: UPDATE_ON });
     if (p.startsWith("/api/update/")) return await handleUpdate(req, res, p, ip);
     if (p.startsWith("/api/admin/")) return await handleAdmin(req, res, p, ip);
-    if (/^\/api\//.test(p) && (method === "POST" || method === "PUT" || method === "PATCH") && !/^application\/json/i.test(String(req.headers["content-type"] || ""))) {
+    const isChunk = method === "PUT" && /^\/api\/files\/[A-Za-z0-9_-]{1,64}$/.test(p);
+    if (/^\/api\//.test(p) && !isChunk && (method === "POST" || method === "PUT" || method === "PATCH") && !/^application\/json/i.test(String(req.headers["content-type"] || ""))) {
       return json(res, 415, { error: "JSON requis" });
     }
 
@@ -658,11 +816,12 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, {});
     }
     if (method === "GET" && p === "/api/pool") return json(res, 200, poolFor(slug));
+    if (p === "/api/files" || p.startsWith("/api/files/")) return await handleFiles(req, res, url, p, store, slug);
 
     if (method === "GET" && p === "/api/data") {
       const since = url.searchParams.has("rev") ? Number(url.searchParams.get("rev")) : -1;
       if (since === store.rev) return json(res, 200, { rev: store.rev, unchanged: true });
-      return json(res, 200, { rev: store.rev, cars: store.cars, parts: store.parts, races: store.races, setups: store.setups, moves: store.moves, maint: store.maint, config: store.config });
+      return json(res, 200, { rev: store.rev, cars: store.cars, parts: store.parts, races: store.races, setups: store.setups, moves: store.moves, maint: store.maint, config: store.config, files: store.files });
     }
 
     const m = /^\/api\/([a-z]+)(?:\/([A-Za-z0-9_-]+))?$/.exec(p);
@@ -708,6 +867,7 @@ const server = http.createServer(async (req, res) => {
       if (id && method === "DELETE") {
         if (bucket[id]) {
           delete bucket[id];
+          if (coll === "races") for (const fid of Object.keys(store.files)) if (store.files[fid] && store.files[fid].raceId === id) await dropFile(store, fid);
           store.rev++;
           await persist(store);
         }
@@ -743,6 +903,21 @@ server.listen(PORT, HOST, () => {
           const r = await fetch(base + u, { headers: { Cookie: ck } });
           if (!r.ok) throw new Error(u + " : code " + r.status);
         }
+        /* fichiers joints : création, envoi en deux morceaux, lecture partielle, suppression */
+        const H = { Cookie: ck, "Content-Type": "application/json" };
+        const rc = await (await fetch(base + "/api/races", { method: "POST", headers: H, body: JSON.stringify({ name: "Test" }) })).json();
+        const fr = await fetch(base + "/api/files", { method: "POST", headers: H, body: JSON.stringify({ raceId: rc.id, kind: "video", name: "test.mp4", size: 10 }) });
+        if (fr.status !== 201) throw new Error("/api/files : code " + fr.status);
+        const fid = (await fr.json()).id;
+        const put = (off, txt) => fetch(base + "/api/files/" + fid + "?offset=" + off, { method: "PUT", headers: { Cookie: ck, "Content-Type": "application/octet-stream" }, body: txt });
+        if ((await put(0, "01234")).status !== 200) throw new Error("envoi du premier morceau");
+        if ((await put(0, "01234")).status !== 409) throw new Error("un morceau en double doit être refusé");
+        const last = await (await put(5, "56789")).json();
+        if (!last.done) throw new Error("le fichier doit être complet");
+        const part = await fetch(base + "/api/files/" + fid, { headers: { Cookie: ck, Range: "bytes=2-4" } });
+        if (part.status !== 206 || (await part.text()) !== "234") throw new Error("lecture partielle (Range)");
+        await fetch(base + "/api/races/" + rc.id, { method: "DELETE", headers: { Cookie: ck } });
+        if ((await fetch(base + "/api/files/" + fid, { headers: { Cookie: ck } })).status !== 404) throw new Error("les fichiers d'une session supprimée doivent partir");
         console.log("SELFTEST OK");
         process.exit(0);
       } catch (e) {

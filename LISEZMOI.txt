@@ -64,6 +64,10 @@ changer dans Étiquettes > Réglages et sauvegarde.
   data/backups/       une copie par jour, les 14 dernières sont gardées
   data/update/        copies des fichiers de l'application avant chaque mise à jour
 
+Fichiers joints aux sessions (vidéos, logs moteur) : data/teams/<équipe>/fichiers/.
+Ils ne sont PAS dans les copies quotidiennes ni dans l'export JSON (trop gros) :
+copie ce dossier toi-même si tu veux une sauvegarde des vidéos.
+
 Pour sauvegarder à la main, copie data/data.json. Tu peux aussi utiliser
 Étiquettes > Réglages et sauvegarde > Exporter une sauvegarde (JSON).
 

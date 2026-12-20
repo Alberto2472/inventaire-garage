@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.20-3",
-  "notes": "Sessions en minutes en piste; la maintenance garde ses totaux en heures (conversion automatique des minutes).",
+  "version": "2026.12.20-4",
+  "notes": "Nouvel onglet Sessions : joindre la vidéo et le log moteur de chaque session (envoi par morceaux avec reprise automatique, lecture des vidéos dans la page).",
   "files": {
-    "server.js": "c88dbcb4634de68bd97b90138d5a9b1b17631566811e4ef1118b468385a210b5",
-    "index.html": "c241936195e1394577ea9342899395a70ba1aaea8b04ed62cec3f2c5d5982ec9",
+    "server.js": "7ba90fa4a5acea843f5efaf6184417bbb177ad18465784fd1d5427f6a96b3d51",
+    "index.html": "7eb2a420bb476644c38296688bfb94402e189fe0a54c4e46bc927fdb0ec6ae30",
     "qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
   }
 }
