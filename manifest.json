@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.20-1",
-  "notes": "Onglet Courses : le bouton orange affiche « Ajouter une session ».",
+  "version": "2026.12.20-2",
+  "notes": "Sessions : le temps en piste se saisit et s'affiche en minutes (les données déjà entrées sont converties).",
   "files": {
     "server.js": "c88dbcb4634de68bd97b90138d5a9b1b17631566811e4ef1118b468385a210b5",
-    "index.html": "e04571db2de821d97339432ba44e537166bb2535f8b02c60527c03dd660aa365",
+    "index.html": "d49871a5ddbaf94d6ae2414f4b7efce24c2a8da7d6bc2011c5b3ef340091b88a",
     "qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
   }
 }

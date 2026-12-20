@@ -1662,7 +1662,7 @@ function raceCard(r){
   const rise=["f","r"].map(a=>{const d=AXLES[a].filter(c=>r.cold[c]!=null&&r.hotp[c]!=null).map(c=>r.hotp[c]-r.cold[c]);return d.length?(a==="f"?"AV":"AR")+" "+(avg(d)>=0?"+":"")+fp(avg(d)):""}).filter(Boolean).join(" · ");
   const pyTxt=CORNERS.filter(([c])=>pyroTire(r.pyro[c])).map(([c,l])=>l+" "+[r.pyro[c].i,r.pyro[c].m,r.pyro[c].o].map(x=>fp(x,0)).join("/")).join(" · ");
   const pyV=["f","r"].map(a=>{const y=pyroAxle(r.pyro,a);return y?(a==="f"?"AV":"AR")+" "+(y.k==="ok"?"bien réparti":y.k==="high"?"centre trop chaud (+"+fp(y.d,0)+" °C)":"bords trop chauds ("+fp(y.d,0)+" °C)"):""}).filter(Boolean).join(" · ");
-  const facts=row("Conditions",r.cond)+row("Températures",temps)+row("À froid (psi)",f4(r.cold))+row("À chaud (psi)",f4(r.hotp)||r.hot)+row("Montée (psi)",rise)+row("Pyro (°C)",pyTxt)+row("Bilan pyro",pyV)+row("Tours",r.laps)+row("Heures en piste",r.hours>0?fmtH(r.hours):"");
+  const facts=row("Conditions",r.cond)+row("Températures",temps)+row("À froid (psi)",f4(r.cold))+row("À chaud (psi)",f4(r.hotp)||r.hot)+row("Montée (psi)",rise)+row("Pyro (°C)",pyTxt)+row("Bilan pyro",pyV)+row("Tours",r.laps)+row("Minutes en piste",r.hours>0?fmtH(r.hours):"");
   const feeds=samples([r]).length>0;
   return '<details class="ecard" data-k="'+esc(k)+'"'+(openSet.has(k)?" open":"")+'><summary><div class="rtop"><div style="min-width:0"><div class="etitle">'+esc(r.name||r.track||"Sans titre")+'</div>'+
     '<div class="meta"><span>'+esc(fmtShort(r.date))+"</span>"+(r.track?"<span>"+esc(r.track)+"</span>":"")+"<span>"+KINDS[r.kind]+"</span>"+(r.hours>0?"<span>"+fmtH(r.hours)+"</span>":"")+"</div></div><span class=\"chev\" aria-hidden=\"true\"></span></div>"+
@@ -1735,7 +1735,7 @@ function openRaceForm(id,pre){
     '<div class="f"><label for="r-pos">Position</label><input id="r-pos" value="'+v("pos")+'" placeholder="3e sur 14" autocomplete="off"></div>'+
     '<div class="f"><label for="r-best">Meilleur tour</label><input id="r-best" value="'+v("best")+'" placeholder="1:32.450" autocomplete="off"></div>'+
     '<div class="f"><label for="r-laps">Nombre de tours</label><input id="r-laps" value="'+v("laps")+'" inputmode="numeric" autocomplete="off"></div>'+
-    '<div class="f"><label for="r-hours">Heures en piste</label><input id="r-hours" inputmode="decimal" value="'+nv(r?r.hours:null)+'" placeholder="1,5" autocomplete="off"></div>'+
+    '<div class="f"><label for="r-hours">Minutes en piste</label><input id="r-hours" inputmode="decimal" value="'+nv(r&&r.hours>0?toMin(r.hours):null)+'" placeholder="25" autocomplete="off"></div>'+
     '<h3 class="gh">Températures et pressions <button class="hq" type="button" data-help="racedata" aria-label="Aide" aria-expanded="false">?</button></h3>'+
     '<div class="f"><label for="r-air">Air (°C)</label><input id="r-air" inputmode="decimal" value="'+nv(r?r.airT:pre.airT)+'" placeholder="22" autocomplete="off"></div>'+
     '<div class="f"><label for="r-trk">Piste (°C)</label><input id="r-trk" inputmode="decimal" value="'+nv(r?r.trackT:pre.trackT)+'" placeholder="35" autocomplete="off"></div>'+
@@ -1753,13 +1753,13 @@ async function saveRace(){
   for(const id of numIds){const t=g(id);if(t&&!fstrict(t)){$(id).focus();toast("Entre un nombre valide (ex. 34 ou 34,5).");return}}
   const rg=(a,b)=>{for(const id of a){const t=g(id);if(t){const n=fnum(t);if(n<b[0]||n>b[1]){$(id).focus();toast("Valeur hors limites ("+b[0]+" à "+b[1]+").");return false}}}return true};
   if(!rg(["r-air","r-trk"],[-40,80])||!rg(numIds.slice(2),[0,100]))return;
-  {const th=g("r-hours");if(th&&(!fstrict(th)||fnum(th)<0||fnum(th)>48)){$("r-hours").focus();toast("Entre les heures en piste (ex. 1,5).");return}}
+  {const th=g("r-hours");if(th&&(!fstrict(th)||fnum(th)<0||fnum(th)>2880)){$("r-hours").focus();toast("Entre les minutes en piste (ex. 25).");return}}
   const pyIds=[];CORNERS.forEach(([k])=>["i","m","o"].forEach(s=>pyIds.push("r-y-"+k+s)));
   for(const id of pyIds){const t=g(id);if(t){if(!fstrict(t)){$(id).focus();toast("Entre un nombre valide (ex. 78 ou 78,5).");return}const n=fnum(t);if(n<-20||n>600){$(id).focus();toast("Température hors limites.");return}}}
   const PY=()=>{const o={};CORNERS.forEach(([k])=>{o[k]={};["i","m","o"].forEach(s=>{o[k][s]=fnum(g("r-y-"+k+s))})});return o};
   const P=pfx=>{const o={};CORNERS.forEach(([k])=>{o[k]=fnum(g("r-"+pfx+"-"+k))});return o};
   const data={name:g("r-name"),track:g("r-track"),date:$("r-date").value,kind:$("r-kind").value,carId:$("r-car").value,setupId:$("r-setup").value,
-    cond:g("r-cond"),pos:g("r-pos"),best:g("r-best"),laps:g("r-laps"),hours:fnum(g("r-hours")),airT:fnum(g("r-air")),trackT:fnum(g("r-trk")),cold:P("c"),hotp:P("h"),pyro:PY(),pyroU:$("r-pu").value==="F"?"F":"C",notes:g("r-notes"),updatedAt:nowIso()};
+    cond:g("r-cond"),pos:g("r-pos"),best:g("r-best"),laps:g("r-laps"),hours:g("r-hours")?fnum(g("r-hours"))/60:null,airT:fnum(g("r-air")),trackT:fnum(g("r-trk")),cold:P("c"),hotp:P("h"),pyro:PY(),pyroU:$("r-pu").value==="F"?"F":"C",notes:g("r-notes"),updatedAt:nowIso()};
   if(!data.name&&!data.track){$("r-name").focus();toast("Indique un événement ou un circuit.");return}
   $("rSave").disabled=true;
   try{
@@ -1945,7 +1945,7 @@ function exportMoves(){
 
 /* ---------- aide (?) ---------- */
 const HELP={
-  maint:"Note chaque entretien de la voiture (huile, freins, pneus…). L'application additionne les « Heures en piste » inscrites dans tes courses depuis la date de la dernière maintenance de chaque type. Une course faite le jour même de la maintenance n'est pas comptée. Dans l'onglet « Pièces » du formulaire, tu choisis les pièces du stock utilisées : leur quantité est retirée du stock et notée dans le rapport des sorties. Si la pièce a déjà été sortie du stock pour cette voiture, l'application te le demande avant de recommencer.",
+  maint:"Note chaque entretien de la voiture (huile, freins, pneus…). L'application additionne les « Minutes en piste » inscrites dans tes courses depuis la date de la dernière maintenance de chaque type. Une course faite le jour même de la maintenance n'est pas comptée. Dans l'onglet « Pièces » du formulaire, tu choisis les pièces du stock utilisées : leur quantité est retirée du stock et notée dans le rapport des sorties. Si la pièce a déjà été sortie du stock pour cette voiture, l'application te le demande avant de recommencer.",
   moves:"Chaque fois que tu retires une pièce du stock avec le bouton −, l'application demande la quantité, la voiture et le motif. Ce rapport liste toutes ces sorties. Une baisse de quantité faite dans « Modifier la pièce » est notée « Correction d'inventaire ». Tu peux annuler une sortie : la quantité revient en stock.",
   cars:"Ajoute chaque voiture une fois. Ensuite, coche celles sur lesquelles va chaque pièce.",
   races:"Garde une trace de chaque sortie : circuit, conditions, pressions, résultats, setup utilisé et ce qu'il faut changer la prochaine fois. Touche une sortie pour voir son détail.",
@@ -2022,7 +2022,8 @@ function renderHome(){
 
 /* ---------- maintenance et heures en piste ---------- */
 const MTYPES=[["oil","Huile moteur"],["oilf","Filtre à huile"],["brakef","Liquide de frein"],["pads","Plaquettes de frein"],["rotors","Disques de frein"],["tires","Pneus"],["align","Alignement"],["coolant","Liquide de refroidissement"],["belt","Courroie et accessoires"],["plugs","Bougies"],["trans","Huile de boîte et différentiel"],["airf","Filtre à air"],["insp","Inspection générale"],["other","Autre (préciser)"]];
-const fmtH=n=>fmt(n)+" h";
+const toMin=h=>Math.round((+h||0)*60);
+const fmtH=n=>toMin(n).toLocaleString("fr-CA")+" min";
 const normMaint=d=>{const x=d.data()||{};return{id:d.id,carId:S(x.carId),carName:S(x.carName),type:S(x.type),label:S(x.label),date:S(x.date),note:S(x.note),at:S(x.at),parts:(Array.isArray(x.parts)?x.parts:[]).map(p=>({code:S(p&&p.code),title:S(p&&p.title),qty:num(p&&p.qty),unit:UNITS[p&&p.unit]?p.unit:"ch",moveId:S(p&&p.moveId),linked:!!(p&&p.linked)})).filter(p=>p.code&&p.qty>0),raw:x}};
 let mtParts=[],mtChoice={},mtDups=[],outConfirmed=false;
 const dayNum=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?Date.UTC(+m[1],+m[2]-1,+m[3])/864e5:null};
@@ -2042,11 +2043,11 @@ function showOutDup(dm){
 const mtName=m=>{if(m.type==="other")return m.label||"Autre";const k=MTYPES.find(x=>x[0]===m.type);return k?k[1]:(m.label||m.type||"Maintenance")};
 const mtKey=m=>m.type==="other"?"other:"+m.label.trim().toLowerCase():m.type;
 const mtCarName=m=>carById[m.carId]?carById[m.carId].name:(m.carName||"Voiture supprimée");
-/* heures en piste d'une voiture après une date (exclue) et jusqu'à aujourd'hui ; n = nombre de sorties */
+/* temps en piste (en heures) d'une voiture après une date (exclue) et jusqu'à aujourd'hui ; n = nombre de sorties */
 function raceHours(carId,after){
   const today=todayStr();let h=0,n=0;
   races.forEach(r=>{if(r.carId!==carId||!r.date||r.date>today||(after&&r.date<=after))return;if(r.hours>0)h+=r.hours;n++});
-  return{h:r2(h),n};
+  return{h,n};
 }
 function maintLatest(carId){
   const seen=new Map();
@@ -2062,7 +2063,7 @@ function maintCard(c){
   const hasH=races.some(r=>r.carId===c.id&&r.hours>0),hasR=races.some(r=>r.carId===c.id);
   return '<section class="card mcard"><div class="mhead"><h2>'+esc(c.name)+'</h2><span class="mtot"><b>'+fmtH(tot.h)+"</b> en piste au total</span></div>"+
     (rows.length?rows.map(x=>mtLine(x,false)).join(""):'<div class="hint" style="margin:8px 0">Aucune maintenance notée pour cette voiture.</div>')+
-    (hasR&&!hasH?'<p class="hint">Ajoute les « Heures en piste » dans tes courses pour que le compte se fasse.</p>':"")+
+    (hasR&&!hasH?'<p class="hint">Ajoute les « Minutes en piste » dans tes sessions pour que le compte se fasse.</p>':"")+
     '<div class="acts"><button class="btn sm" data-act="addmaint" data-id="'+esc(c.id)+'" type="button">Ajouter une maintenance</button></div></section>';
 }
 function maintRow(m){
