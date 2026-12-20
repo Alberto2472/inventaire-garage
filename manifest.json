@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.20-4",
-  "notes": "Nouvel onglet Sessions : joindre la vidéo et le log moteur de chaque session (envoi par morceaux avec reprise automatique, lecture des vidéos dans la page).",
+  "version": "2026.12.20-5",
+  "notes": "Courses et sessions séparées : une course (week-end) regroupe ses sessions (essais, qualifications, course). Bouton pour regrouper les anciennes sessions en courses.",
   "files": {
-    "server.js": "7ba90fa4a5acea843f5efaf6184417bbb177ad18465784fd1d5427f6a96b3d51",
-    "index.html": "7eb2a420bb476644c38296688bfb94402e189fe0a54c4e46bc927fdb0ec6ae30",
+    "server.js": "5242a7d7977aad354da83f4947bbddfc3e77aa9e9c65877f18f7ce23d814e3e7",
+    "index.html": "f2e64864da7474292d12e92b0a56641be07b856a03cec48a29906f1dc41e260c",
     "qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
   }
 }

@@ -45,7 +45,8 @@ const APP_DIR = __dirname;
 const FILE = path.join(DATA_DIR, "data.json");
 const MAX_BODY = 1024 * 1024;
 const MAX_DOCS = 20000;
-const COLLECTIONS = ["parts", "cars", "races", "setups", "moves", "maint", "config"];
+/* races = les sessions en piste ; events = les courses (week-ends) qui regroupent les sessions */
+const COLLECTIONS = ["parts", "cars", "races", "events", "setups", "moves", "maint", "config"];
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const BAD_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
@@ -167,7 +168,7 @@ function cookieHeader(req, tok, maxAge) {
 
 /* données de chaque équipe */
 const stores = new Map();
-const newStore = () => ({ rev: 0, cars: nul(), parts: nul(), races: nul(), setups: nul(), moves: nul(), maint: nul(), config: nul(), files: nul() });
+const newStore = () => ({ rev: 0, cars: nul(), parts: nul(), races: nul(), events: nul(), setups: nul(), moves: nul(), maint: nul(), config: nul(), files: nul() });
 function teamStore(slug) {
   let st = stores.get(slug);
   if (st) return st;
@@ -177,7 +178,7 @@ function teamStore(slug) {
   const file = path.join(dir, "data.json");
   try {
     const j = JSON.parse(fs.readFileSync(file, "utf8"));
-    st = { rev: Number(j.rev) || 0, cars: nul(j.cars), parts: nul(j.parts), races: nul(j.races), setups: nul(j.setups), moves: nul(j.moves), maint: nul(j.maint), config: nul(j.config), files: nul(j.files) };
+    st = { rev: Number(j.rev) || 0, cars: nul(j.cars), parts: nul(j.parts), races: nul(j.races), events: nul(j.events), setups: nul(j.setups), moves: nul(j.moves), maint: nul(j.maint), config: nul(j.config), files: nul(j.files) };
   } catch (e) {
     if (e.code !== "ENOENT") {
       console.error("Impossible de lire " + file + " : " + e.message);
@@ -821,7 +822,7 @@ const server = http.createServer(async (req, res) => {
     if (method === "GET" && p === "/api/data") {
       const since = url.searchParams.has("rev") ? Number(url.searchParams.get("rev")) : -1;
       if (since === store.rev) return json(res, 200, { rev: store.rev, unchanged: true });
-      return json(res, 200, { rev: store.rev, cars: store.cars, parts: store.parts, races: store.races, setups: store.setups, moves: store.moves, maint: store.maint, config: store.config, files: store.files });
+      return json(res, 200, { rev: store.rev, cars: store.cars, parts: store.parts, races: store.races, events: store.events, setups: store.setups, moves: store.moves, maint: store.maint, config: store.config, files: store.files });
     }
 
     const m = /^\/api\/([a-z]+)(?:\/([A-Za-z0-9_-]+))?$/.exec(p);
