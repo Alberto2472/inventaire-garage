@@ -488,7 +488,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-sh
   </section>
 
   <section id="v-races" hidden>
-    <div class="phead"><h1>Courses <button class="hq" type="button" data-help="races" aria-label="Aide" aria-expanded="false">?</button></h1><button class="btn pri" data-act="addrace" type="button">Ajouter une course</button></div>
+    <div class="phead"><h1>Courses <button class="hq" type="button" data-help="races" aria-label="Aide" aria-expanded="false">?</button></h1><button class="btn pri" data-act="addrace" type="button">Ajouter une session</button></div>
     <div class="seg subnav" role="group" aria-label="Affichage">
       <a href="#courses" id="snList">Sorties</a><a href="#pressions" id="snCalc">Pression à froid</a>
     </div>
@@ -1683,7 +1683,7 @@ function renderRaces(){
   const el=$("raceList"),fc=$("rCar").value,fy=$("rYear").value,ft=$("rTrack").value;
   $("rReset").hidden=!(fc||fy||ft);
   if(!fresh.races&&!dbErr){el.innerHTML='<div class="empty">Chargement…</div>';return}
-  if(!races.length){el.innerHTML='<div class="empty">Aucune course pour l\'instant.<br><button class="btn pri" data-act="addrace" type="button">Ajouter une course</button></div>';return}
+  if(!races.length){el.innerHTML='<div class="empty">Aucune course pour l\'instant.<br><button class="btn pri" data-act="addrace" type="button">Ajouter une session</button></div>';return}
   const list=races.filter(r=>(!fc||r.carId===fc)&&(!fy||String(raceYear(r))===fy)&&(!ft||trackIs(r.track,ft))).sort((a,b)=>b.date.localeCompare(a.date)||byFr(a.name,b.name));
   if(!list.length){el.innerHTML='<div class="empty">Aucune course ne correspond aux filtres.</div>';return}
   el.innerHTML=groupByYear(list,raceYear,"course",raceCard);
@@ -1724,7 +1724,7 @@ function openRaceForm(id,pre){
     '</details>';
   const kindOpts=Object.keys(KINDS).map(k=>'<option value="'+k+'"'+((r?r.kind:"course")===k?" selected":"")+">"+KINDS[k]+"</option>").join("");
   const setupOpts='<option value="">Aucun</option>'+setups.slice().sort((a,b)=>byFr(a.name,b.name)).map(s=>'<option value="'+esc(s.id)+'"'+(r&&s.id===r.setupId?" selected":"")+">"+esc(s.name)+(setupYear(s)||s.track?" — "+[setupYear(s),s.track].filter(Boolean).map(esc).join(" · "):"")+(carById[s.carId]?" ("+esc(carById[s.carId].name)+")":"")+"</option>").join("");
-  $("sheet").innerHTML='<div class="sheetin"><h2>'+(r?"Modifier la course":"Ajouter une course")+'</h2><div class="grid">'+
+  $("sheet").innerHTML='<div class="sheetin"><h2>'+(r?"Modifier la session":"Ajouter une session")+'</h2><div class="grid">'+
     '<div class="f full"><label for="r-name">Événement</label><input id="r-name" value="'+v("name")+'" placeholder="Ronde 3, journée de club…" autocomplete="off"></div>'+
     '<div class="f"><label for="r-track">Circuit</label><input id="r-track" list="dl-track" value="'+v("track")+'" autocomplete="off"></div>'+
     '<div class="f"><label for="r-date">Date</label><input id="r-date" type="date" value="'+(r?esc(r.date):todayStr())+'"></div>'+

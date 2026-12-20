@@ -1,9 +1,9 @@
 {
-  "version": "2026.12.15-2",
-  "notes": "Profils d'équipe : l'équipe choisit son propre mot de passe à sa première connexion avec un code d'activation.",
+  "version": "2026.12.20-1",
+  "notes": "Onglet Courses : le bouton orange affiche « Ajouter une session ».",
   "files": {
     "server.js": "c88dbcb4634de68bd97b90138d5a9b1b17631566811e4ef1118b468385a210b5",
-    "index.html": "289d2d04e7fb2476298b6b70e93b55a25b366a1da254bf556abd77a017fe0da3",
+    "index.html": "e04571db2de821d97339432ba44e537166bb2535f8b02c60527c03dd660aa365",
     "qrcode.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
   }
 }
